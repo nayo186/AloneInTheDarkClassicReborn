@@ -24,6 +24,42 @@ static std::string configPath()
     return configFolder() + "aitd_remaster.cfg";
 }
 
+// Names of the on-screen controls in aitd_remaster.cfg, in TouchGroup order
+static const char* const kTouchGroupNames[6] = { "stick", "dpad", "buttons", "back", "start", "rt" };
+
+void resetTouchLayout()
+{
+    for (Settings::TouchPlace& place : g_settings.touch.place)
+        place = { false, 0.0f, 0.0f, 100 };
+    g_settings.touch.opacity = 100;
+}
+
+// "touch.<control> = x y size" (x -1: in its default place) or
+// "touch.opacity = percent": read apart, the value has spaces
+static void readTouchLine(const char* line)
+{
+    char key[64];
+    float x = -1.0f, y = -1.0f;
+    int size = 100;
+    if (sscanf(line, "touch.%63[^ =] = %f %f %d", key, &x, &y, &size) < 2)
+        return;
+    if (strcmp(key, "opacity") == 0)
+    {
+        g_settings.touch.opacity = std::clamp((int)x, 25, 200);
+        return;
+    }
+    for (int g = 0; g < 6; g++)
+    {
+        if (strcmp(key, kTouchGroupNames[g]) != 0)
+            continue;
+        Settings::TouchPlace& place = g_settings.touch.place[g];
+        place.moved = x >= 0.0f && y >= 0.0f;
+        place.x = std::clamp(x, 0.0f, 1.0f);
+        place.y = std::clamp(y, 0.0f, 1.0f);
+        place.size = std::clamp(size, 50, 200);
+    }
+}
+
 static void setDefaults()
 {
     Settings& c = g_settings;
@@ -70,6 +106,8 @@ static void setDefaults()
     c.debug.dumpLifeScripts = false;
     c.debug.generateNativeLifeScripts = false;
     c.debug.enableNativeLifeScripts = false;
+
+    resetTouchLayout();
 
     controlsResetDefaults();
     controlsAnalog().modernStick = true;
@@ -136,6 +174,11 @@ void loadSettings()
         if (strncmp(line, "controls.", 9) == 0)
         {
             readControlsLine(line);
+            continue;
+        }
+        if (strncmp(line, "touch.", 6) == 0)
+        {
+            readTouchLine(line);
             continue;
         }
 
@@ -250,6 +293,16 @@ void saveSettings()
     fprintf(file, "controller.vibration = %s\n", flag(controlsAnalog().vibration));
     for (int a = 0; a < kGameActionCount; a++)
         fprintf(file, "controls.%s = %s\n", gameActionId((GameAction)a), bindingsToText(controlsBindings((GameAction)a)).c_str());
+
+    fprintf(file, "\n# On-screen controls of touch screens: centre x y (0-1 of the screen; -1 -1 = default place)\n");
+    fprintf(file, "# and size (percent); opacity in percent\n");
+    for (int g = 0; g < 6; g++)
+    {
+        const Settings::TouchPlace& place = c.touch.place[g];
+        fprintf(file, "touch.%s = %.4f %.4f %d\n", kTouchGroupNames[g], place.moved ? place.x : -1.0f,
+            place.moved ? place.y : -1.0f, place.size);
+    }
+    fprintf(file, "touch.opacity = %d\n", c.touch.opacity);
 
     fprintf(file, "\n# Developer settings (by hand)\n");
     fprintf(file, "graphics.renderer = %s\n", c.graphics.rendererBackend);

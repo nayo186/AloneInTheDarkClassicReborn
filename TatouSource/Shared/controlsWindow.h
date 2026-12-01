@@ -45,6 +45,7 @@ struct ControlsWindowState
     int padChoice = -1;          // the part of the controller whose list is open
     int tab = 0;                 // the tab shown: 0 keyboard, 1 controller
     int tabRequest = -1;         // the tab LB / RB asked for, -1 none
+    bool touchEditRequested = false;   // "Edit on-screen controls" pressed (the host edits them)
 };
 
 // Short name of an input for the window
@@ -143,6 +144,7 @@ struct ControlsWindowStyle
     ImFont* titleFont = nullptr;
     ImTextureID padPicture = 0;      // the controller drawing (ui/controllerPicture.h), as a texture of the host
     float padPictureAspect = 0.0f;   // its height / width
+    bool offerTouchEdit = false;     // the game on a phone: "Edit on-screen controls" (BUGS.md C101)
 };
 
 // ── The controller drawing ───────────────────────────────────────
@@ -741,6 +743,13 @@ inline bool drawControlsWindow(ControlsWindowState& state, std::vector<std::vect
                 changed = true;
             menu::helpMarker(text(AdvancedText::VibrationHelp));
 #ifdef __ANDROID__
+            // The on-screen controls are moved and resized over the game:
+            // this window closes and the host shows them to edit
+            if (style.offerTouchEdit && ImGui::Button(text(AdvancedText::TouchEdit), ImVec2(-1.0f, 0.0f)))
+            {
+                state.touchEditRequested = true;
+                state.requestClose = true;
+            }
             ImGui::EndDisabled();
             // On a phone the drawing is too small to touch: the list of each
             // action with its buttons, as before C73

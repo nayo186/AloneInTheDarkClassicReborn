@@ -152,6 +152,13 @@ enum class AdvancedText
     ReturnToLauncherCancel,
     InfiniteAmmo,
     InfiniteAmmoHelp,
+    TouchEdit,
+    TouchEditHint,
+    TouchSize,
+    TouchPickOne,
+    TouchOpacity,
+    TouchRestore,
+    TouchDone,
     Count
 };
 
@@ -780,6 +787,29 @@ inline const char* advancedText(AdvancedText text, int language)
           "Le tue armi non restano mai senza colpi una volta cariche.",
           "Deine Waffen gehen nie die Schüsse aus, sobald sie geladen sind.",
           "Заряженное оружие никогда не остаётся без патронов." },
+        // TouchEdit
+        { "Edit on-screen controls", "Editar controles táctiles", "Modifier les commandes tactiles",
+          "Modifica comandi touch", "Touch-Steuerung bearbeiten", "Настроить сенсорное управление" },
+        // TouchEditHint
+        { "Drag each control with your finger. Touch one to change its size.",
+          "Arrastra cada control con el dedo. Toca uno para cambiar su tamaño.",
+          "Faites glisser chaque commande avec le doigt. Touchez-en une pour changer sa taille.",
+          "Trascina ogni comando con il dito. Toccane uno per cambiarne la dimensione.",
+          "Ziehe jedes Steuerelement mit dem Finger. Tippe eines an, um seine Größe zu ändern.",
+          "Перетаскивайте элементы пальцем. Коснитесь элемента, чтобы изменить его размер." },
+        // TouchSize
+        { "Size", "Tamaño", "Taille", "Dimensione", "Größe", "Размер" },
+        // TouchPickOne
+        { "Touch a control to change its size", "Toca un control para cambiar su tamaño",
+          "Touchez une commande pour changer sa taille", "Tocca un comando per cambiarne la dimensione",
+          "Tippe ein Steuerelement an, um seine Größe zu ändern", "Коснитесь элемента, чтобы изменить его размер" },
+        // TouchOpacity
+        { "Opacity", "Opacidad", "Opacité", "Opacità", "Deckkraft", "Непрозрачность" },
+        // TouchRestore
+        { "Restore original layout", "Restaurar como estaba", "Rétablir la disposition d'origine",
+          "Ripristina la disposizione originale", "Ursprüngliche Anordnung wiederherstellen", "Вернуть исходное расположение" },
+        // TouchDone
+        { "Done", "Listo", "Terminé", "Fatto", "Fertig", "Готово" },
     };
     if (language < 0 || language >= kAdvancedTextLanguages)
         language = 0;

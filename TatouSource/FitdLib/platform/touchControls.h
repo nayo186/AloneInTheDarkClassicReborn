@@ -14,11 +14,18 @@
 // otherwise over its edges. Several fingers at once. They show at a touch and
 // hide when the keyboard or a controller is used (shown from the start on
 // Android). Android's Back key is the B button.
+// The player can move each group and change its size and the opacity of
+// all (F1 > Controls > Edit on-screen controls, saved in aitd_remaster.cfg
+// as g_settings.touch; BUGS.md C101).
 ///////////////////////////////////////////////////////////////////////////////
 
 #pragma once
 
 #include <SDL.h>
+
+// The parts of the controls that move and grow together, in the order of
+// g_settings.touch.place (settings.h)
+enum TouchGroup { TouchStick, TouchPad, TouchButtons, TouchBack, TouchStart, TouchRT, TouchGroupCount };
 
 // A finger event or the Back key (window thread, readKeyboard)
 void touchControlsEvent(const SDL_Event& event);
@@ -38,3 +45,12 @@ bool touchControlsAt(float x, float y);
 void touchControlsHide();
 // Draws the controls over the game (game thread, inside the ImGui frame)
 void touchControlsDraw();
+// Editing them: shown even with the F1 window open; a finger drags a group
+// (it no longer plays) and picks it for its size
+void touchControlsStartEdit();
+// Back to playing with them
+void touchControlsEndEdit();
+// The group picked while editing (TouchGroup), or -1
+int touchControlsSelected();
+// Name of a group shown while editing ("Stick", "D-pad", "A B X Y"...)
+const char* touchGroupName(int group);
