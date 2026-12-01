@@ -4,6 +4,13 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.7 (2026-11-30)
+
+On Android, the on-screen controls can now be moved and resized.
+
+- Android: **Edit on-screen controls** (F1 > **Controls** > **Controller** tab) shows them over the paused game: drag each one (the stick, the D-pad, the A B X Y buttons, Back, Start, RT) where you like, touch one to change its size (50 to 200 %), and make them all more or less see-through with **Opacity** (25 to 200 %). **Restore original layout** puts everything back as it was. The places are kept as parts of the screen, so they fit another phone too (issue #18, BUGS.md C101)
+- README: how to move and resize the on-screen controls
+
 ## v1.8.6 (2026-11-22)
 
 The trilogy in Russian, thanks to the translations of the Old-Games.ru translation bureau, and the menus in Russian.
