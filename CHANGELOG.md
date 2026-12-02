@@ -4,6 +4,12 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.8 (2026-12-02)
+
+The editing panel of the on-screen controls no longer covers them.
+
+- Android: while **Edit on-screen controls** is open, the panel hides while a control is dragged, and moves to the top or the bottom of the screen, away from the picked control, so a control can go anywhere (issue #18, BUGS.md C102)
+
 ## v1.8.7 (2026-11-30)
 
 On Android, the on-screen controls can now be moved and resized.

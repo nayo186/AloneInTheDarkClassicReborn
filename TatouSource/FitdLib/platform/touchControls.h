@@ -52,5 +52,10 @@ void touchControlsStartEdit();
 void touchControlsEndEdit();
 // The group picked while editing (TouchGroup), or -1
 int touchControlsSelected();
+// While editing: a finger is dragging a group
+bool touchControlsDragging();
+// While editing: height of the picked group's centre, 0 (top) to 1 (bottom),
+// or -1 if none is picked
+float touchControlsSelectedHeight();
 // Name of a group shown while editing ("Stick", "D-pad", "A B X Y"...)
 const char* touchGroupName(int group);

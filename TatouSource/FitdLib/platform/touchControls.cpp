@@ -594,6 +594,21 @@ int touchControlsSelected()
     return s_state.editing ? s_state.selected : -1;
 }
 
+bool touchControlsDragging()
+{
+    std::lock_guard<std::mutex> lock(s_mutex);
+    return s_state.editing && s_state.dragging;
+}
+
+float touchControlsSelectedHeight()
+{
+    std::lock_guard<std::mutex> lock(s_mutex);
+    const State& state = s_state;
+    if (!state.editing || state.selected < 0 || state.height <= 0.0f)
+        return -1.0f;
+    return state.groupCentre[state.selected].y / state.height;
+}
+
 const char* touchGroupName(int group)
 {
     return group >= 0 && group < TouchGroupCount ? kGroupNames[group] : "";

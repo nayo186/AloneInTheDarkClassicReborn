@@ -431,15 +431,20 @@ static void closeTouchEdit()
     openControlsWindow();
 }
 
-// The panel of the on-screen controls' editing, at the bottom of the screen
-// (the controls are dragged on the screen itself)
+// The panel of the on-screen controls' editing (the controls are dragged on
+// the screen itself). It hides while a finger drags a control and sits at the
+// bottom of the screen, or at the top when the picked control is in the lower
+// half, so it never covers where a control can go (issue #18, BUGS.md C102)
 static void drawTouchEditWindow(float scale)
 {
-    if (!s_touchEditOpen)
+    if (!s_touchEditOpen || touchControlsDragging())
         return;
     ImGuiIO& io = ImGui::GetIO();
     const float width = (std::min)(620.0f * scale, io.DisplaySize.x * 0.9f);
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y - 8.0f * scale), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
+    const bool atTop = touchControlsSelectedHeight() > 0.5f;
+    const float margin = 8.0f * scale;
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, atTop ? margin : io.DisplaySize.y - margin),
+        ImGuiCond_Always, ImVec2(0.5f, atTop ? 0.0f : 1.0f));
     ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
     if (ImGui::Begin("##touchEditWindow", nullptr, menu::kPanelFlags))
     {
