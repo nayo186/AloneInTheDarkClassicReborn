@@ -735,6 +735,11 @@ static void drawAboutWindow(const Fonts& fonts, const Metrics& metrics)
     ImGui::Spacing();
     ImGui::TextColored(color(kTextDim), "%s", tr(UiText::AboutCredits));
     ImGui::Spacing();
+    // The covers (issue #20)
+    char art[128];
+    snprintf(art, sizeof(art), tr(UiText::AboutArt), "urbangangsta101");
+    ImGui::TextColored(color(kTextDim), "%s", art);
+    ImGui::Spacing();
     ImGui::TextColored(color(kText), "%s", tr(UiText::AboutThanks));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();

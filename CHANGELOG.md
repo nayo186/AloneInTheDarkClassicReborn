@@ -4,6 +4,13 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.9 (2026-12-06)
+
+New covers in the launcher, made by urbangangsta101 (issue #20).
+
+- The launcher shows the *Classic Reborn* covers of *Alone in the Dark* 1, 2 and 3 by urbangangsta101, credited in **About** (BUGS.md C103)
+- README: their logo at the top, and a new section on adding each game to Steam and the Steam Deck, with their artwork on SteamGridDB
+
 ## v1.8.8 (2026-12-02)
 
 The editing panel of the on-screen controls no longer covers them.

@@ -56,6 +56,7 @@ enum class UiText
     AboutText,
     AboutAuthor,
     AboutCredits,
+    AboutArt,
     AboutThanks,
     AboutGithub,
     ImportGame,
@@ -292,6 +293,13 @@ static const char* const kLauncherTexts[(int)UiText::Count][(int)UiLanguage::Cou
       "Basato su FITD di yaz0r, la reimplementazione del motore originale che rende possibile questo progetto, con parti di Alone in the Dark Re-Haunted. Software libero con licenza GPL v2. I giochi appartengono ai loro proprietari: serve una copia propria.",
       "Basiert auf FITD von yaz0r, der Neuimplementierung der Original-Engine, die dieses Projekt möglich macht, mit Teilen von Alone in the Dark Re-Haunted. Freie Software unter der GPL v2. Die Spiele gehören ihren Eigentümern: Sie brauchen eine eigene Kopie.",
       "Основан на FITD от yaz0r — воссоздании оригинального движка, благодаря которому возможен этот проект, — с частями Alone in the Dark Re-Haunted. Свободное ПО под лицензией GPL v2. Игры принадлежат их владельцам: нужна своя копия." },
+    // AboutArt (%s: the artist's alias; issue #20, BUGS.md C103)
+    { "Covers by %s, used with permission.",
+      "Portadas de %s, usadas con permiso.",
+      "Jaquettes de %s, utilisées avec autorisation.",
+      "Copertine di %s, usate con permesso.",
+      "Cover von %s, mit Erlaubnis verwendet.",
+      "Обложки: %s, используются с разрешения." },
     // AboutThanks
     { "Thank you to everyone who tests it and reports problems: every version is better thanks to you.",
       "Gracias a todos los que lo prueban y reportan errores: cada versión mejora gracias a vosotros.",

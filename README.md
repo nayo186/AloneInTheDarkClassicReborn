@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.png" alt="Alone in the Dark: Classic Reborn" width="600"></p>
+
 # Alone in the Dark: Classic Reborn
 
 Play the original **Alone in the Dark** (1992), **Jack in the Dark**, **Alone in the Dark 2** and **Alone in the Dark 3** on modern PCs and Android phones, with their original graphics and a set of careful fixes and options.
@@ -157,6 +159,18 @@ Only if you want something else for one entry, add it to the line:
 
 - `--data "<folder>"`: another game folder, the same kind you would choose with **Browse** (for example `--data "C:\GOG Games\Alone in the Dark"` or `--data "C:\GOG Games\Alone in the Dark 2"`);
 - `--lang <language>`: another language of the game for that session (`ENGLISH`, `FRANCAIS`, `DEUTSCH`, `ESPAGNOL` or `ITALIANO`; `RUSSIAN` in *Alone in the Dark* 1 and 2, and in *3* with the Russian CD in its `Languages` folder).
+
+### Adding the games to Steam (and the Steam Deck)
+
+<p align="center"><img src="docs/images/steam-hero.jpg" alt="Alone in the Dark: Classic Reborn artwork by urbangangsta101" width="800"></p>
+
+Each game can be its own entry in your Steam library, with its own artwork:
+
+1. Open the launcher once and choose each game's folder and language there.
+2. In Steam: **Games** → **Add a Non-Steam Game to My Library** → **Browse...**, choose `Tatou.exe` (`Tatou` on Linux and the Steam Deck, in desktop mode) and add it. Do it once for each game you want.
+3. Right-click each new entry → **Properties**: give it the game's name and, in **Launch options**, its game: `--game aitd1`, `--game jack`, `--game aitd2` or `--game aitd3`.
+
+**Artwork.** urbangangsta101 made covers, banners and logos of *Classic Reborn* for each game, on SteamGridDB: [Alone in the Dark and Jack in the Dark](https://www.steamgriddb.com/game/3276), [Alone in the Dark 2](https://www.steamgriddb.com/game/29869), [Alone in the Dark 3](https://www.steamgriddb.com/game/38182). Right-click an entry → **Manage** → **Set custom artwork** to use one; the whole set, also as PNG, is in [issue #20](https://github.com/nayo186/AloneInTheDarkClassicReborn/issues/20).
 
 ### Your original CD
 
@@ -659,6 +673,7 @@ This project exists thanks to the people who came before it. Re-Haunted brought 
 
 - **FITD (Free in the Dark)**: the reverse-engineered engine, by yaz0r and contributors: <https://github.com/yaz0r/FITD>
 - **Alone in the Dark: Re-Haunted**: the remaster this fork comes from, by Spacefarer Retro Remasters (Jake Jackson): <https://github.com/spacefarergames/AloneInTheDarkReHaunted>
+- **The covers** of the launcher, the logo at the top of this page and the Steam artwork: by urbangangsta101, used with permission (see [Adding the games to Steam](#adding-the-games-to-steam-and-the-steam-deck)).
 - **Alone in the Dark** and **Jack in the Dark** were created by Infogrames. This project contains none of their data and is not affiliated with their rights holders.
 - Libraries: [bgfx](https://github.com/bkaradzic/bgfx), [SDL3](https://github.com/libsdl-org/SDL), [SoLoud](https://github.com/jarikomppa/soloud), [Dear ImGui](https://github.com/ocornut/imgui), [zlib](https://zlib.net), and the OPL2 (AdLib sound chip) emulator from MAME, which plays Jack in the Dark's music: it was written for that chip, which modern PCs no longer have.
 - **Inter**, the menus' font (launcher and F1), by Rasmus Andersson and the Inter Project Authors, under the SIL Open Font License 1.1 (`Inter-OFL.txt` next to the programs): <https://github.com/rsms/inter>
