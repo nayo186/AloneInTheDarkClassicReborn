@@ -75,7 +75,7 @@ A picture narrower than 4:3 is not used (`tatou.log` says so).
 
 **Example:** to repaint the first room of *Alone in the Dark*, take `Exports\CAMERA00_000.png`, enlarge or repaint it, and save it as `UserData\AITD1\Backgrounds\CAMERA00_000.png` (or `.jpg`).
 
-**Keep the layout.** The characters walk on the floor of the original picture, and the objects stand where they stood: your picture must keep the walls, floor and furniture in the same places, or the characters will float or walk through things.
+**Keep the layout and the proportions.** The characters walk on the floor of the original picture, and the objects stand where they stood: your picture must keep the walls, floor, columns and furniture in the same places, or the characters will float, walk through walls or pass in front of columns. Enlarge the whole original picture to one of the sizes above (16:10 or 4:3) and nothing else: never crop it, and never stretch or squash only a part of it. For a wider picture, the original goes in its 4:3 centre, as it is, and new picture is added only at the sides. Before sharing, walk around each room in the game and check the characters stand on the floor and go behind what they should.
 
 In *Alone in the Dark*, some cameras change their picture after the sorcerer dies: those pictures are `ITD_RESS_nnn` (exported too) and are replaced the same way.
 
@@ -98,6 +98,8 @@ A mask says which part of a background passes in front of the characters: a tabl
 - **Size:** the shape of the original (16:10, like 320×200, e.g. 1280×800) places it over the scene as the original mask; the shape of your background (e.g. the same 16:9 size as your picture) places it over your background. The simplest is to make it the same size as your background.
 
 **Example:** your new `CAMERA00_000.png` moved a table. Take `Exports\masks\CAMERA00_000_mask_0_1.png`, paint the table white where it now is (and black where it no longer is) at your background's size, and save it as `UserData\AITD1\Masks\CAMERA00_000_mask_0_1.png`.
+
+**A mask must match its background exactly.** If it is stretched, moved or a different shape from the object it covers, the characters show in front of a column that should hide them, or are cut by nothing in the middle of a room. Make your mask from your own background, at its size and proportions, and check it in the game.
 
 Masks only matter when your picture moves or redraws an object in front of the characters: with the same layout, the game's own masks keep working.
 
