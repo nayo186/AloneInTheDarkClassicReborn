@@ -15,7 +15,7 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install the build tools
         run: brew install ninja
@@ -38,7 +38,7 @@ jobs:
           for f in $(find . -name "*.log" -o -name "crash_log.txt"); do echo "== $f"; cat "$f"; done
 
       - name: Keep the package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ClassicReborn-macos
           path: release/ClassicReborn-0.0.0-check-macos.tar.gz
