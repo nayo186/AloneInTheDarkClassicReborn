@@ -73,6 +73,14 @@ bool updatesEnabled()
     return strcmp(CLASSIC_REBORN_VERSION, "dev") != 0;
 }
 
+// Started by RecompLauncher (RECOMPLAUNCHER=1): it installs and updates the
+// programs itself, so the launcher never looks for updates nor replaces files
+static bool updatedByRecompLauncher()
+{
+    const char* value = SDL_getenv("RECOMPLAUNCHER");
+    return value && strcmp(value, "1") == 0;
+}
+
 UpdateState updaterState()
 {
     return (UpdateState)s_state.load();
@@ -288,6 +296,11 @@ void updaterStartCheck()
     if (!updatesEnabled() || state == UpdateState::Checking || state == UpdateState::Installing ||
         state == UpdateState::Installed)
         return;
+    if (updatedByRecompLauncher())
+    {
+        logLine("Update: not looked for, RecompLauncher keeps the game up to date");
+        return;
+    }
     s_state = (int)UpdateState::Checking;
     std::thread(checkThread).detach();
 }
@@ -419,7 +432,7 @@ static void installThread(std::string version)
 
 void updaterStartInstall()
 {
-    if (updaterState() != UpdateState::Available && updaterState() != UpdateState::InstallFailed)
+    if (updatedByRecompLauncher() || (updaterState() != UpdateState::Available && updaterState() != UpdateState::InstallFailed))
         return;
     s_state = (int)UpdateState::Installing;
     std::thread(installThread, updaterLatestVersion()).detach();
