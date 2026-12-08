@@ -10,6 +10,7 @@
 #include "userFolder.h"
 #include "gameDisc.h"
 #include "gameFiles.h"
+#include "returnToLauncher.h"
 
 #include <SDL3/SDL.h>
 
@@ -84,6 +85,11 @@ static fs::path exeFolder()
 #endif
     const char* base = SDL_GetBasePath();
     return base ? fs::u8path(base) : fs::path();
+}
+
+fs::path userDataFolder()
+{
+    return exeFolder() / kUserDataFolder;
 }
 
 // A value of launcher.cfg, next to the exe (empty if it is not there)
@@ -213,6 +219,8 @@ void selectGameFolder(int argc, char* argv[])
             s_debug = false;
             debugGiven = true;
         }
+        else if (arg == "--from-launcher")
+            setStartedByLauncher(true);
     }
     if (!debugGiven)
         s_debug = launcherDebugMode();

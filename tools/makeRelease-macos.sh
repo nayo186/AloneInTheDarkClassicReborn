@@ -54,7 +54,10 @@ cp "$output/Launcher" "$output/Tatou" "$staging/"
 cp "$repo/README.md" "$repo/LICENSE" "$repo/recomplauncher.json" "$staging/"
 cp "$source/Shared/assets/fonts/OFL.txt" "$staging/Gelasio-OFL.txt"
 chmod 755 "$staging/Launcher" "$staging/Tatou"
-chmod 644 "$staging/README.md" "$staging/LICENSE" "$staging/recomplauncher.json" "$staging/Gelasio-OFL.txt"
+cp "$source/Shared/assets/fonts/Inter-OFL.txt" "$staging/"
+# the fonts of the game's texts (FitdLib/assets/fonts)
+cp "$source/FitdLib/assets/fonts/GrenzeGotisch-OFL.txt" "$source/FitdLib/assets/fonts/IMFell-OFL.txt" "$source/FitdLib/assets/fonts/CrimsonPro-OFL.txt" "$source/FitdLib/assets/fonts/Arvo-OFL.txt" "$source/FitdLib/assets/fonts/Ponomar-OFL.txt" "$source/FitdLib/assets/fonts/Alegreya-OFL.txt" "$source/FitdLib/assets/fonts/Podkova-OFL.txt" "$staging/"
+chmod 644 "$staging/README.md" "$staging/LICENSE" "$staging/recomplauncher.json" "$staging/Gelasio-OFL.txt" "$staging/Inter-OFL.txt"
 
 archive="$releaseFolder/$name.tar.gz"
 rm -f "$archive"

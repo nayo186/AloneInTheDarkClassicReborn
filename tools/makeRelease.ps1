@@ -48,6 +48,9 @@ New-Item -ItemType Directory -Force $staging | Out-Null
 Copy-Item (Join-Path $output 'Launcher.exe'), (Join-Path $output 'Tatou.exe') $staging
 Copy-Item (Join-Path $repo 'README.md'), (Join-Path $repo 'LICENSE'), (Join-Path $repo 'recomplauncher.json') $staging
 Copy-Item (Join-Path $source 'Shared\assets\fonts\OFL.txt') (Join-Path $staging 'Gelasio-OFL.txt')
+Copy-Item (Join-Path $source 'Shared\assets\fonts\Inter-OFL.txt') $staging
+# the fonts of the game's texts (FitdLib\assets\fonts)
+Copy-Item (Join-Path $source 'FitdLib\assets\fonts\GrenzeGotisch-OFL.txt'), (Join-Path $source 'FitdLib\assets\fonts\IMFell-OFL.txt'), (Join-Path $source 'FitdLib\assets\fonts\CrimsonPro-OFL.txt'), (Join-Path $source 'FitdLib\assets\fonts\Arvo-OFL.txt'), (Join-Path $source 'FitdLib\assets\fonts\Ponomar-OFL.txt'), (Join-Path $source 'FitdLib\assets\fonts\Alegreya-OFL.txt'), (Join-Path $source 'FitdLib\assets\fonts\Podkova-OFL.txt') $staging
 
 $zip = Join-Path $releaseFolder "$name.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }

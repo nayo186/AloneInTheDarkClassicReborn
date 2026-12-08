@@ -84,6 +84,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `EndFrame` | End of a frame: draws the menus and the effects and shows the frame |
 | `applyWindowAspectRatio` | Window mode: keeps the window in the shape of the aspect ratio (window thread) |
 | `toggleFullscreen` | Switches between window and fullscreen |
+| `osystem_androidHoldInBackground` | Android: while the app is in the background (a call, another app) nothing is drawn; back, bgfx gets the new surface (BUGS.md C87). Window thread, before each frame |
 
 ### `platform/controls.h`
 
@@ -95,6 +96,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `controlsAnalog` | The sticks' settings (dead zone, sensitivity, inverted Y, modern left stick) |
 | `controlsLeftStick` | The left stick as read at the last controlsUpdate |
 | `controlsUpdate` | Each frame (input.cpp): sets JoyD, key and Click from the keyboard state and the controller (null when none is connected) |
+| `controlsLook` | Look up (-1) or down (+1) of the zoomed aspect ratios, this frame, by how much |
 | `controlsActionHeld` | Whether any input of the action is held now (GameAction::Options: input.cpp) |
 
 ### `platform/fileAccess.h`
@@ -118,6 +120,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `customMasksFolder` | Folder of the player's masks (Masks, or backgrounds_custom in debug mode) |
 | `exportsFolder` | Folder of the exported backgrounds and masks |
 | `usesPortableFolders` | True when the working folder is UserData (outside the debug mode or with GOG/Steam) |
+| `userDataFolder` | The portable UserData folder next to the exe (Android: the app's folder), in any mode; where texture packs go (remaster/graphics/texturePack.h) |
 | `gameImagePath` | The CD image of a GOG installation (GAME.GOG) or the player's CD; empty for a copy |
 | `gameCuePath` | Its track list (GAME.INS on GOG, GAME.INST on Steam, the player's .cue); empty if none |
 | `gameImageFolder` | The player's CD: the folder of the CD with the game's files ("INDARK", "INDARK2", "INDARK3", "JACK"), read from the image; empty otherwise |
@@ -179,6 +182,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `osystem_endOfFrame` | End of a game frame: draws what is pending and the text layer, and shows the frame |
 | `osystem_setPalette` | Sets the game palette (256 RGB colours) and clears the screen fade |
 | `osystem_setPalette` | Sets the game palette (256 RGB colours) and clears the screen fade |
+| `osystem_getPalette` | The game palette as set last: 256 colours, 3 bytes each (red, green, blue) |
 | `osystem_drawDarkness` | Dark room (lightOff): covers the scene drawn so far with black, except a lit circle around litX, litY (320x200) if lit; the text layer is drawn after it and the glass of this frame is skipped |
 | `osystem_flip` | Draws the 3D primitives still pending |
 | `osystem_CopyBlockPhys` | Sends a rectangle of the 320x200 screen to the graphics card |
@@ -197,6 +201,8 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `osystem_preDecodeVocPage` | VOC pre-decode cache for seamless page turns during book reading |
 | `osystem_clearVocCache` | Forgets the voices decoded in the background |
 | `osystem_findNarrators` | The narrators with voices: the folders of Voices in the working folder |
+| `osystem_narratorBookPage` | Alone in the Dark 2's narrator (Shared/narrators.h): the voice of a page of a text in its own table. -1: no narrator chosen; 0: the narrator has no voice for that text; 1: *track for *seconds (track 0: a silent page) |
+| `osystem_playNarratorSample` | Plays a voice sample of Alone in the Dark 2's narrator instead of the game's (LISTSAMP.PAK number); false if it has none for it |
 | `osystem_createMask` | Makes the texture of a foreground mask from its 320x200 shape |
 | `osystem_drawMask` | Draws a foreground mask of the camera over the objects behind it |
 | `osystem_drawSpriteLayer` | Draws a 2D drawing (AITD2's sprites) at the current depth slice: `layer` is 320x200 pairs of colour and covered (1) |
@@ -226,9 +232,13 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `osystem_drawFrozenSceneBackground` | Draws the frozen scene behind a menu |
 | `osystem_windowToGame` | Window position (pixels) to the 320x200 game screen, through the scene rectangle (graphics.aspect leaves black bars); false before the first frame |
 | `osystem_getSceneRect` | Rectangle of the window (pixels) where the play area is drawn: x, y, width, height |
+| `osystem_setPlayView` | A frame of play was drawn (AllRedraw, Alone 1, Jack, Alone 2): the rows of the character on screen (-1: not seen), the rows of everyone moving on screen with it (the scenes of the intro: who comes in) and the camera; the zoomed aspect ratios follow them (widescreen.cpp) |
+| `osystem_screenOverPlay` | A screen over the game is shown (inventory, pause menu, a book, the "You find" window, a sequence, a picture): the zoomed aspect ratios show it 4:3 whole; calls nest. ScreenOverPlay does it for a block |
+| `osystem_textFade` | Brightness for the texts: 1, or the screen's fade when they are drawn outside the scene (zoomed aspect ratios) |
 | `osystem_suspendScreenEffects` | Plain screens (title armadillo, intro screens, books) suspend the screen effects without changing the player's options; calls nest (BUGS.md C15) |
 | `osystem_setDepthSlice` | Limits the depth drawn (-1: all), used to draw objects in front of or behind a mask |
 | `osystem_depthSlicedThisFrame` | True if a depth slice was used this frame |
+| `osystem_modelArea` | Part of the 320x200 screen (x0, y0, x1, y1) where 3D models were drawn this frame or the one before; false if none (screen effects work only there, BUGS.md C86) |
 | `osystem_drawDeferredGlass` | Draws the glass polygons of the frame (Original mode), after the scene |
 | `osystem_takeFrozenSceneDrawn` | True if the frozen image was drawn since the last call (screen effects reuse its ambient occlusion) |
 | `osystem_isSceneSnapshotLive` | True while the scene snapshot follows the game (not frozen by a menu) |
@@ -257,8 +267,11 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `g_isMenuCapturingInput` | True while a menu owns keyboard, mouse and controller: the game receives no input |
 | `g_onFrameStart` | Each frame, before drawing: pictures saved or removed are picked up |
 | `g_getBackgroundPicture` | The picture for the screen on show; false: the game's own background |
-| `g_getMaskPicture` | The player's picture of a mask of the game (invalid handle: none); originalShape: 16:10 like the scene, otherwise the shape of the picture |
+| `g_getMaskPicture` | The player's picture of a mask of the game (invalid handle: none); originalShape: 16:10 like the scene, otherwise the shape of the picture; crop: the part of the player's mask the texture holds (u0, v0, u1, v1 of the whole mask: only the part with something white or grey is kept) |
 | `g_onScreenUploaded` | The 320x200 screen was sent to the graphics card |
+| `g_filterTextLayer` | The text layer (320x200 palette indexes) is about to be shown: the layer to show instead (the letters the new font draws taken out); null: as it is, no new font in this game or "Enhanced text" off |
+| `g_drawTextOverlay` | Right after the text layer, in the same view: the new font's letters |
+| `g_getWidescreenSides` | The still picture behind the 4:3 screens and beyond the scene (blurred; its width / height in aspect); invalid: black |
 | `g_onMaskCreated` | A mask of the game was made (its 320x200 shape and rectangle) |
 
 ### `platform/rendererBGFXInternal.h`
@@ -266,6 +279,16 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | Función | Para qué sirve |
 | --- | --- |
 | `submitImageBackground` | Submits an RGBA picture quad (imageBackground_ps, with the fade level) |
+
+### `platform/returnToLauncher.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `setStartedByLauncher` | Notes whether the launcher started this game (selectGameFolder, --from-launcher) |
+| `startedByLauncher` | True if the launcher started the game: its menus offer to go back to it |
+| `openLauncher` | Opens the launcher again: on a PC the Launcher next to Tatou, on Android the app starts anew on the launcher's screen once the game has ended. False if it could not |
+| `requestReturnToLauncher` | From F1 (the window thread's frame): the window thread opens the launcher and closes the game at the start of its next frame (osystemSDL.cpp) |
+| `returnToLauncherRequested` | True once requestReturnToLauncher was called |
 
 ### `platform/screenEffects.h`
 
@@ -288,6 +311,9 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `destroyTargets` | Deletes the offscreen images |
 | `renderAmbientOcclusion` | false when there is no camera yet |
 | `renderAntialiasing` | FXAA on the 3D models: m_sceneColor -> m_aaColor |
+| `modelRect` | The part of the scene image with 3D models (x, y, width, height), with a margin; false if there are none |
+| `placeScene` | Where the scene goes in the window this frame (m_sceneQuad) and the part of the scene image seen there (m_visible): with a zoomed aspect ratio the top and bottom of the scene are off the screen (BUGS.md C86) |
+| `setVisibleScissor` | A scissor of the part seen, for a target of width x height, with a margin |
 | `renderBloom` | Makes the bloom: bright parts of the painted backgrounds, blurred down and up |
 | `renderComposite` | Copies the scene to the screen with the chosen effects and the fade |
 
@@ -306,8 +332,18 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `touchControlsFrame` | Once per frame before the inputs are read (window thread): places the controls for the window; menuOpen: the F1 window owns the screen (all let go) |
 | `touchPadButton` | A button of the virtual controller (SDL_GamepadButton) is held |
 | `touchPadAxis` | An axis of the virtual controller (SDL_GamepadAxis): the left stick from -1 to 1, the right trigger 0 or 1; 0 for the rest |
+| `touchControlsAt` | A shown button or the D-pad of the visible controls is at that point of the window (SDL's mouse coordinates). The mouse SDL makes from such a touch must not reach the menus: Start on the right picked Carnby (BUGS.md C79) |
 | `touchControlsHide` | The keyboard or a controller was used: the controls hide until a touch |
 | `touchControlsDraw` | Draws the controls over the game (game thread, inside the ImGui frame) |
+
+### `platform/widescreen.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `widescreenZoomed` | A zoomed aspect ratio is chosen |
+| `widescreenSceneQuad` | Where the scene goes in the window this frame (x, y, width, height; it may go out of the window above and below while playing), from the scene rectangle the aspect ratio gives (x, y, width, height). Called once per frame, when the image is composed: it moves the view. |
+| `widescreenTextBox` | The 4:3 box of the window where texts and menus go (x, y, width, height) |
+| `widescreenPlaying` | This frame is a frame of play: inside the game's loop, no screen over it (osystem_screenOverPlay) |
 
 ## core: El juego de 1992
 
@@ -401,6 +437,9 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | Función | Para qué sirve |
 | --- | --- |
 | `applyCheats` | After each object's script (mainLoop.cpp): puts back the life a hit took |
+| `cheatKeepsVariable` | The running script (life.cpp, DEC_VAR and SUB_VAR) lowers variable var by amount: true to leave it (a weapon's shots, with the cheat on) |
+| `cheatVariableSeen` | The value the running script reads for variable var (evalVar.cpp): with infinite ammunition, a weapon the story jams (AITD2 script 610, AITD3 Gatling) never sees its jam; the variable itself is left, so turning the cheat off brings it back |
+| `cheatObjectFired` | The running script made the processed object fire (life.cpp, FIRE) |
 
 ### `core/common.h`
 
@@ -423,6 +462,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `g_onObjectDraw` | An object of the camera is about to be drawn at this position (world units), rotation (1024 = a full turn) and size (renderer.h); listIndex is its place in ListObjets. A listener may change how it is drawn (a visual fix: the game keeps the real position) and returns false to skip drawing it this frame. |
 | `g_isGameFrozenLive` | True while a tool freezes the game but needs the scene drawn every frame (object editor): PlayWorld then only redraws, with the clock stopped. |
 | `g_isOptionsWindowOpen` | True while an options window over the game is open (F1): the game waits. |
+| `g_onTextPrinted` | The game is about to write a text with its font (PrintFont): where (320x200, top-left of the first letter), the letters (the game's own codes, ending in 0) and the palette color. The new font draws it over (textFont.cpp). |
 
 ### `core/debugger.h`
 
@@ -526,6 +566,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `parseAllSaves` | Save and load screen: lists the slots with their date and returns the chosen one (-1 none) |
 | `getTextFromIdx` | The text entry number `index` of the language's texts |
 | `cleanupAndExit` | Closes everything (controller, sound, music, graphics) and ends the program |
+| `quitGame` | Leaves the game from its menus: back to the launcher if it started the game (platform/returnToLauncher.h), else as cleanupAndExit |
 | `drawProjectedBox` | Debug: draws a 3D box as six projected faces |
 | `playSequence` | Plays an animated sequence (cinematic) with its fades |
 | `sequenceName` | The PAK of sequence `index` of this game (Jack: PERE; AITD2: its list; AITD3: ANn), nullptr if there is none (AITD1: its ending is playEndSequence) |
@@ -552,6 +593,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `drawHardCol` | Debug: draws the fixed collision boxes of a room |
 | `readBook` | Opens a book or letter: picture, pages and narrator voice |
 | `playBookVoice` | The narrator reads page `page` of text `index` if the table gives it a voice; the voice takes the CD from the music |
+| `playBookPageVoice` | The narrator reads a page: `track` for `seconds` (track 0: the page is silent); the voice takes the CD from the music |
 | `endBookVoice` | Silences the narrator and gives the CD back to the music |
 | `Lire` | The reader of books and documents: shows the pages of text `index` in the rectangle and turns them |
 | `SetProjection` | Sets the camera projection: screen centre, perspective and field of view |
@@ -730,6 +772,12 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `startChrono` | Starts a chronometer (keeps the current time) |
 | `evalChrono` | Ticks passed since startChrono |
 
+### `core/textFixes.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `applyTextFixes` | Replaces the texts of the language in use that the game's table corrects |
+
 ### `core/track.h`
 
 | Función | Para qué sirve |
@@ -859,6 +907,21 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `objectFixesSave` | Writes the fixes into the project's file for this game (the next build compiles them in); returns false if it cannot |
 | `objectFixesFileName` | Name of the fixes file of the current game (aitd1.cfg, jack.cfg or aitd2.cfg) |
 
+### `remaster/graphics/textFont.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `textFontRegister` | Fills the hooks (core: each text written; platform: the text layer shown) |
+
+### `remaster/graphics/texturePack.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `texturePackHas` | The packs' file with that name ("AITD1/Backgrounds/CAMERA00_000.jpg", any case) is there; time is the pack's (a pack replaced is read again) |
+| `texturePackRead` | The bytes of that file of the packs; false if none has it or it cannot be read |
+| `texturePackList` | The names of the packs' files that start with prefix (any case), in lower case ("aitd1/masks/camera00_002_mask_0_1.png") |
+| `texturePackGameFolder` | The folder of the current game in the packs: "AITD1", "JACK", "AITD2", "AITD3" |
+
 ### `remaster/ui/advancedOptions.h`
 
 | Función | Para qué sirve |
@@ -874,6 +937,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | Función | Para qué sirve |
 | --- | --- |
 | `controllerHintRegister` | Registers the start menu hook (remasterHooks.cpp) |
+| `controllerDrawingTexture` | The controls window's controller drawing (Shared/ui/controllerPicture.h) as an ImGui texture, made the first time; false if it could not be read |
 
 ### `remaster/ui/menuFonts.h`
 
@@ -908,13 +972,28 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | --- | --- |
 | `name` | — |
 | `imagePath` | The image the voices come from, or empty (loose files) |
+| `packPath` | The narrator pack the voices come from, or empty |
+
+### `Shared/rendererChoice.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `canChoose` | Whether the system lets the player choose (more than one) |
+
+### `Shared/zipArchive.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `path` | — |
+| `entries` | Every file, by lower-case name with '/' separators |
+| `get16` | — |
+| `get32` | — |
 
 ### `Shared/ui/launcherScreen.h`
 
 | Función | Para qué sirve |
 | --- | --- |
 | `u` | Size in pixels of `units` of the screen design |
-| `textOffset` | Text on a line with buttons, centred on them |
 
 ### `Shared/ui/menuBase.h`
 
@@ -951,12 +1030,14 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | --- | --- |
 | `loadGameCover` | game: 0 = AITD1, 1 = AITD2, 2 = AITD3 |
 | `freeGameCover` | Frees the textures of a cover |
+| `loadControllerDrawing` | The controls window's controller drawing (Shared/ui/controllerPicture.h) as a texture, and its height / width; nullptr if it could not be read |
 
 ### `Launcher/launcherSettings.h`
 
 | Función | Para qué sirve |
 | --- | --- |
 | `launcherFolder` | Folder that contains Launcher.exe (and Tatou.exe), UTF-8, with trailing separator |
+| `enterLauncherFolder` | Makes the launcher's folder the working one: a data folder written as a relative path ("..\Alone in the Dark 1") is always read from there, also when the game opens the launcher from inside a game folder (BUGS.md C98) |
 | `logOpen` | Opens launcher.log next to Launcher.exe |
 | `logLine` | Writes a line to launcher.log |
 | `loadLauncherSettings` | Reads launcher.cfg |
@@ -969,7 +1050,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `gameFilesSources` | The game files of a data folder to check against the editions we know (Shared/gameFiles.h): the game's, and Jack's with AITD1 if it is there (its lines start with JACK/); loose files or the player's CD image; empty if the folder has no game |
 | `gameFilesCacheFile` | Where the check of a game's files (0 AITD1 with Jack, 1 AITD2, 2 AITD3) keeps what it read: UserData\<game>\fileCheck.cfg, UTF-8 |
 | `hasJackData` | True if Jack in the Dark is there too (PERE.PAK) |
-| `findAitd1Narrators` | The narrators with voices in AITD1's working folder (Voices: in UserData\AITD1, or in the copy itself in debug mode; Shared/narrators.h) |
+| `findGameNarrators` | The narrators with voices in the working folder of the game of that data folder, AITD1 or AITD2 (Voices: in UserData\AITD1 or AITD2, or in the copy itself in debug mode; Shared/narrators.h); none for the others |
 | `setLauncherDebugMode` | Debug mode (launcher.cfg "debugMode = 1", only by hand): with a copy of the data, the game writes inside the copy; otherwise everything goes to UserData next to the launcher (Shared/userFolder.h) |
 | `prepareUserData` | Creates UserData with each game's Saves, Backgrounds, Masks and Exports folders (and AITD1's Voices); called when the launcher opens |
 | `findGameLanguages` | Language PAKs present in the data folder, in a fixed order |
@@ -978,6 +1059,18 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `gameConfigFile` | The game's aitd_remaster.cfg for that data folder (the file writeGameConfig writes) |
 | `launchGame` | Starts Tatou.exe with the default settings and the chosen language, in the game's data folder: game "aitd1", "jack" (Tatou enters the JACK subfolder and shares the AITD1 configuration), "aitd2" or "aitd3" |
 | `launchedGameArguments` | Android: the game's arguments (argv) chosen by launchGame, empty if none |
+
+### `Launcher/texturePackDownload.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `texturePackForGame` | The pack of the game selected in the launcher (0 Alone 1, 1 Alone 2...); false if that game has none |
+| `texturePackState` | What the pack is doing now (looks at UserData when idle) |
+| `texturePackProgress` | 0-100 while downloading |
+| `texturePackMegabytes` | Size of the pack in MB, for the button |
+| `texturePackStartDownload` | Starts the download (nothing if it is already downloading) |
+| `texturePackRemove` | Removes the pack from UserData |
+| `texturePackShutdown` | Waits for a download in progress to stop (when the launcher closes) |
 
 ### `Launcher/updater.h`
 
@@ -990,4 +1083,5 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `updaterStartInstall` | Downloads and installs the release found by the check |
 | `updaterState` | What the updater is doing now |
 | `updaterLatestVersion` | The newest version found ("1.0.0-beta.8"); valid from Available on |
+| `launcherDownload` | Downloads url into file (curl on PC, the app on Android); any thread; false if it failed. Also used for the texture pack (texturePackDownload.h) |
 | `updaterShutdown` | Waits while files are being replaced (never leaves the programs half done) |

@@ -66,6 +66,9 @@ int parseAllSaves(int arg);
 textEntryStruct* getTextFromIdx(int index);
 // Closes everything (controller, sound, music, graphics) and ends the program
 void cleanupAndExit(void);
+// Leaves the game from its menus: back to the launcher if it started the game
+// (platform/returnToLauncher.h), else as cleanupAndExit
+void quitGame(void);
 // Debug: draws a 3D box as six projected faces
 void drawProjectedBox(int x1,int x2,int y1,int y2,int z1,int z2, int color, int transparency);
 
@@ -129,6 +132,9 @@ struct BookVoices { int text; BookVoice pages[10]; };
 // The narrator reads page `page` of text `index` if the table gives it a
 // voice; the voice takes the CD from the music
 void playBookVoice(const BookVoices* table, int count, int index, int page);
+// The narrator reads a page: `track` for `seconds` (track 0: the page is
+// silent); the voice takes the CD from the music
+void playBookPageVoice(int track, int seconds);
 // Silences the narrator and gives the CD back to the music
 void endBookVoice();
 // The reader of books and documents: shows the pages of text `index` in the rectangle and turns them

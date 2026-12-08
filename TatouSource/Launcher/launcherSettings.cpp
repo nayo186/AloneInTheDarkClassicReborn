@@ -10,6 +10,7 @@
 #include "narrators.h"
 #include "languageFolder.h"
 #include "gameDisc.h"
+#include "gameFiles.h"
 
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -20,6 +21,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -74,6 +76,18 @@ std::string launcherFolder()
 #endif
     const char* base = SDL_GetBasePath();
     return base ? std::string(base) : std::string();
+}
+
+void enterLauncherFolder()
+{
+#ifndef __ANDROID__
+    const std::string folder = launcherFolder();
+    if (folder.empty())
+        return;
+    std::error_code ec;
+    fs::current_path(toPath(folder), ec);
+    logLine("Working folder: %s%s", folder.c_str(), ec ? " (could not enter it)" : "");
+#endif
 }
 
 void logOpen()
@@ -136,6 +150,8 @@ void loadLauncherSettings(LauncherSettings& settings)
             settings.windowHeight = atoi(value.c_str());
         else if (key == "window.maximized")
             settings.windowMaximized = (value == "true" || value == "1");
+        else if (key == "lastGame")
+            settings.lastGame = atoi(value.c_str());
     }
     logLine("Loaded launcher.cfg: ui.language=%s aitd1.dataFolder=%s aitd2.dataFolder=%s aitd3.dataFolder=%s",
         settings.uiLanguage.c_str(), settings.aitd1DataFolder.c_str(), settings.aitd2DataFolder.c_str(),
@@ -161,6 +177,8 @@ void saveLauncherSettings(const LauncherSettings& settings)
     file << "window.width = " << settings.windowWidth << "\n";
     file << "window.height = " << settings.windowHeight << "\n";
     file << "window.maximized = " << (settings.windowMaximized ? 1 : 0) << "\n";
+    // The game played last: coming back from it, the launcher shows it
+    file << "lastGame = " << settings.lastGame << "\n";
 }
 
 // Where each part of the chosen folder is (see launcherSettings.h)
@@ -364,13 +382,14 @@ bool hasJackData(const std::string& folder)
     return pathExists(install.jackData / "PERE.PAK");
 }
 
-std::vector<std::string> findAitd1Narrators(const std::string& folder)
+std::vector<std::string> findGameNarrators(const std::string& folder)
 {
     const GameInstall install = findGameInstall(folder);
-    if (install.game != 0)
+    if (install.game != 0 && install.game != 1)
         return {};
-    const fs::path workFolder = (!install.gog && !install.disc && s_debugMode) ? install.gameData : userDataFolder() / "AITD1";
-    return findNarrators(workFolder / kVoicesFolder);
+    const fs::path workFolder = (!install.gog && !install.disc && s_debugMode) ? install.gameData
+                              : userDataFolder() / (install.game == 1 ? "AITD2" : "AITD1");
+    return findNarrators(workFolder / kVoicesFolder, install.game == 1);
 }
 
 void prepareUserData()
@@ -384,6 +403,7 @@ void prepareUserData()
     }
     std::error_code ec;
     fs::create_directories(userDataFolder() / "AITD1" / kVoicesFolder, ec);
+    fs::create_directories(userDataFolder() / "AITD2" / kVoicesFolder, ec);
     fs::create_directories(userDataFolder() / "AITD3" / kLanguagesFolder, ec);
     for (const char* game : { "AITD1", "AITD2", "AITD3" })
         fs::create_directories(userDataFolder() / game / kPortableGameFolder, ec);
@@ -398,6 +418,8 @@ std::vector<GameLanguage> findGameLanguages(const std::string& folder)
         { "ITALIANO", "Italiano" },
         { "ESPAGNOL", "Español" },
         { "DEUTSCH", "Deutsch" },
+        // Alone 3: the Russian CD of Old-Games.ru, only in a language folder
+        { "RUSSIAN", "Русский" },
     };
     std::vector<GameLanguage> found;
     const GameInstall install = findGameInstall(folder);
@@ -415,11 +437,14 @@ std::vector<GameLanguage> findGameLanguages(const std::string& folder)
         installed.clear();
     for (const GameLanguage& language : all)
     {
-        const std::string pak = language.pakName + ".PAK";
+        // (Russian keeps its texts in ENGLISH.PAK: languageTextPak)
+        const std::string textPak = languageTextPak(language.pakName);
+        const std::string pak = textPak + ".PAK";
+        const bool russian = language.pakName == "RUSSIAN";
         // AITD3 is sold one language at a time and changing it leaves the
         // other's PAK behind: only the installed one, whose voices and
         // tracks are there (BUGS.md T46)
-        bool has = disc ? discImage.hasFile(kGogDataFolder[install.game], pak)
+        bool has = russian ? false : disc ? discImage.hasFile(kGogDataFolder[install.game], pak)
             : pathExists(install.gameData / pak) && (installed.empty() || installed == language.pakName);
         if (!has && install.game == 2)
         {
@@ -431,15 +456,50 @@ std::vector<GameLanguage> findGameLanguages(const std::string& folder)
                 has = true;
             else if (languageFileExists(folder, pak.c_str()))
             {
-                const std::string missing = missingLanguageFiles(folder, language.pakName, install.gameData);
+                const std::string missing = missingLanguageFiles(folder, textPak, install.gameData);
                 has = missing.empty();
                 if (!has)
                     logLine("Language folder %s not used: it lacks %s", folder.u8string().c_str(), missing.c_str());
             }
+            else
+            {
+                // A language pack: Languages\Spanish.language
+                ZipArchive pack;
+                if (openLanguagePack(folder, pak, pack))
+                {
+                    const std::string missing = missingLanguagePackFiles(pack, textPak, install.gameData);
+                    has = missing.empty();
+                    if (!has)
+                        logLine("Language pack %s not used: it lacks %s", pack.path().u8string().c_str(), missing.c_str());
+                }
+            }
         }
         if (has)
-            found.push_back(language);
+        {
+            // Alone 3: the Russian CD of Old-Games.ru has its Russian texts
+            // in ENGLISH.PAK (Shared/knownEditions.h)
+            GameLanguage shown = language;
+            if (install.game == 2 && language.pakName == "ENGLISH" && !russian)
+            {
+                std::vector<unsigned char> texts;
+                if (disc)
+                    discImage.readFile(kGogDataFolder[install.game], pak, texts);
+                else
+                {
+                    std::ifstream file(install.gameData / pak, std::ios::binary);
+                    texts.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+                }
+                if (texts.size() == kRussianAitd3Texts.size && gameFileCrc32(texts) == kRussianAitd3Texts.crc)
+                    shown.displayName = "Русский";
+            }
+            found.push_back(shown);
+        }
     }
+    // Alone 1 and 2: the Russian translations of Old-Games.ru, built into the
+    // game (FitdLib/core/translation.h); the menus' font (Inter) has the
+    // Russian letters (Shared/ui/menuFontData.h)
+    if (install.game == 0 || install.game == 1)
+        found.push_back({ "RUSSIAN", "Русский" });
     return found;
 }
 
@@ -473,6 +533,7 @@ void readGameConfig(const std::string& folder, LauncherSettings& settings)
     settings.restoreDefaultControls();
     settings.musicVolume = settings.soundVolume = kDefaultAudioVolume;
     settings.voices.clear();
+    settings.voicesAitd2.clear();
     settings.adlibMusic = false;
 
     std::ifstream file(gameConfigPath(folder));
@@ -514,8 +575,8 @@ void readGameConfig(const std::string& folder, LauncherSettings& settings)
             settings.ssao = isTrue(value);
         else if (key == "postprocessing.antialiasing")
             settings.antialiasing = atoi(value.c_str());
-        else if (key == "animation.poseSmoothing")
-            settings.animationSmoothing = isTrue(value);
+        else if (key == "graphics.renderer")
+            settings.renderer = value;
         else if (key == "graphics.customBackgrounds")
             settings.customBackgrounds = isTrue(value);
         else if (key == "graphics.enhancedText")
@@ -526,6 +587,8 @@ void readGameConfig(const std::string& folder, LauncherSettings& settings)
             settings.soundVolume = std::clamp(atoi(value.c_str()), 0, 100);
         else if (key == "audio.voices")
             settings.voices = value;
+        else if (key == "audio.voicesAitd2")
+            settings.voicesAitd2 = value;
         else if (key == "audio.music")
             settings.adlibMusic = value == "adlib";
         else if (key == "controller.modernStick")
@@ -539,10 +602,9 @@ void readGameConfig(const std::string& folder, LauncherSettings& settings)
                     settings.controls[a] = bindingsFromText(value);
         }
     }
-    logLine("Game config: language=%s frameLimit=%d vsync=%d filmGrain=%d scanlines=%d bloom=%d ssao=%d animationSmoothing=%d",
+    logLine("Game config: language=%s frameLimit=%d vsync=%d filmGrain=%d scanlines=%d bloom=%d ssao=%d",
         settings.gameLanguage.empty() ? "(first available)" : settings.gameLanguage.c_str(),
-        settings.frameLimit, settings.vsync, settings.filmGrain, settings.scanlines, settings.bloom, settings.ssao,
-        settings.animationSmoothing);
+        settings.frameLimit, settings.vsync, settings.filmGrain, settings.scanlines, settings.bloom, settings.ssao);
 }
 
 std::string gameConfigFile(const std::string& folder)
@@ -583,14 +645,15 @@ bool writeGameConfig(const std::string& folder, const LauncherSettings& settings
         { "postprocessing.bloom", std::string("postprocessing.bloom = ") + boolText(settings.bloom), false },
         { "postprocessing.ssao", std::string("postprocessing.ssao = ") + boolText(settings.ssao), false },
         { "postprocessing.antialiasing", "postprocessing.antialiasing = " + std::to_string(settings.antialiasing), false },
-        { "animation.poseSmoothing", std::string("animation.poseSmoothing = ") + boolText(settings.animationSmoothing), false },
         { "graphics.customBackgrounds", std::string("graphics.customBackgrounds = ") + boolText(settings.customBackgrounds), false },
         { "graphics.enhancedText", std::string("graphics.enhancedText = ") + boolText(settings.enhancedText), false },
+        { "graphics.renderer", "graphics.renderer = " + settings.renderer, false },
     };
     wanted.push_back({ "audio.musicVolume", "audio.musicVolume = " + std::to_string(settings.musicVolume), false });
     wanted.push_back({ "audio.soundVolume", "audio.soundVolume = " + std::to_string(settings.soundVolume), false });
     wanted.push_back({ "audio.music", std::string("audio.music = ") + (settings.adlibMusic ? "adlib" : "cd"), false });
     wanted.push_back({ "audio.voices", "audio.voices = \"" + settings.voices + "\"", false });
+    wanted.push_back({ "audio.voicesAitd2", "audio.voicesAitd2 = \"" + settings.voicesAitd2 + "\"", false });
     wanted.push_back({ "controller.modernStick", std::string("controller.modernStick = ") + boolText(settings.modernStick), false });
     wanted.push_back({ "controller.vibration", std::string("controller.vibration = ") + boolText(settings.vibration), false });
     if (settings.controls.size() == (size_t)kGameActionCount)
@@ -662,7 +725,8 @@ LaunchResult launchGame(const LauncherSettings& settings, const char* game)
     }
 #endif
 
-    std::string args = std::string("--game ") + game + (settings.debugMode ? " --debug" : " --final");
+    // --from-launcher: the game's "Return to the launcher" opens this one again
+    std::string args = std::string("--game ") + game + (settings.debugMode ? " --debug" : " --final") + " --from-launcher";
     if (!settings.gameLanguage.empty())
         args += " --lang " + settings.gameLanguage;
     // Tatou starts in the copy's folder or the GOG installation and finds the
@@ -677,7 +741,7 @@ LaunchResult launchGame(const LauncherSettings& settings, const char* game)
 #if defined(__ANDROID__)
     // The game runs in this same program once the launcher closes (Fitd/fitd.cpp)
     fs::current_path(startFolder, ec);
-    s_gameArguments = { "Tatou", "--game", game, settings.debugMode ? "--debug" : "--final" };
+    s_gameArguments = { "Tatou", "--game", game, settings.debugMode ? "--debug" : "--final", "--from-launcher" };
     if (!settings.gameLanguage.empty())
     {
         s_gameArguments.push_back("--lang");
@@ -701,7 +765,7 @@ LaunchResult launchGame(const LauncherSettings& settings, const char* game)
 #else
     fs::current_path(startFolder, ec);
     std::string tatouPath = tatou.string();
-    std::vector<std::string> parts = { tatouPath, "--game", game, settings.debugMode ? "--debug" : "--final" };
+    std::vector<std::string> parts = { tatouPath, "--game", game, settings.debugMode ? "--debug" : "--final", "--from-launcher" };
     if (!settings.gameLanguage.empty())
     {
         parts.push_back("--lang");

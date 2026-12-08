@@ -4,6 +4,135 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.10 (2026-12-07)
+
+The final version of urbangangsta101's covers (issue #21).
+
+- The launcher covers of *Alone in the Dark* 1, 2 and 3 are urbangangsta101's final ones: "Classic Reborn" in the lettering of the original title, sharper and better framed (BUGS.md C104)
+- README: their final logo and Steam banner
+
+## v1.8.9 (2026-12-06)
+
+New covers in the launcher, made by urbangangsta101 (issue #20).
+
+- The launcher shows the *Classic Reborn* covers of *Alone in the Dark* 1, 2 and 3 by urbangangsta101, credited in **About** (BUGS.md C103)
+- README: their logo at the top, and a new section on adding each game to Steam and the Steam Deck, with their artwork on SteamGridDB
+
+## v1.8.8 (2026-12-02)
+
+The editing panel of the on-screen controls no longer covers them.
+
+- Android: while **Edit on-screen controls** is open, the panel hides while a control is dragged, and moves to the top or the bottom of the screen, away from the picked control, so a control can go anywhere (issue #18, BUGS.md C102)
+
+## v1.8.7 (2026-11-30)
+
+On Android, the on-screen controls can now be moved and resized.
+
+- Android: **Edit on-screen controls** (F1 > **Controls** > **Controller** tab) shows them over the paused game: drag each one (the stick, the D-pad, the A B X Y buttons, Back, Start, RT) where you like, touch one to change its size (50 to 200 %), and make them all more or less see-through with **Opacity** (25 to 200 %). **Restore original layout** puts everything back as it was. The places are kept as parts of the screen, so they fit another phone too (issue #18, BUGS.md C101)
+- README: how to move and resize the on-screen controls
+
+## v1.8.6 (2026-11-22)
+
+The trilogy in Russian, thanks to the translations of the Old-Games.ru translation bureau, and the menus in Russian.
+
+- *Alone in the Dark*: Russian built into the game, from the translation of the Old-Games.ru translation bureau (2011, www.old-games.ru): texts, books, the game's font with the Russian letters, and the title of the start menu's book. Choose **Русский** in **Game language**. No game file is included: the game puts the translation over your own files (BUGS.md C99)
+- *Alone in the Dark 2*: Russian built into the game, from the translation of the Old-Games.ru translation bureau (2013): texts, books, the font, and the texts drawn in pictures, in the intro and in the ending; the last page of the end credits names the Old-Games.ru translation bureau and its address (BUGS.md A60, A61)
+- *Alone in the Dark 3*: the Russian CD of the Old-Games.ru translation bureau (2019) works as the game folder or as a language, in `UserData\AITD3\Languages\Russian` (as `.bin` and `.cue`, `.iso` or its files); it is a known edition, and the launcher offers it as **Русский** (BUGS.md T54)
+- All three, in Russian: **Enhanced text** draws the Russian letters with the game's own capitals and a free font with the Russian alphabet: Ponomar (*Alone in the Dark*), Alegreya (*Alone in the Dark 2*) and Podkova (*Alone in the Dark 3*). Remade backgrounds never hide a picture with Russian texts (BUGS.md C99, A60, T54)
+- Launcher and F1: the menus can be in Russian (**Русский** in **Interface**); F1 is in Russian when the game is (BUGS.md C100)
+- README: a Russian section
+
+## v1.8.5 (2026-11-21)
+
+A quick fix for the new **Return to the launcher**.
+
+- All games: with **Return to the launcher**, the launcher forgot the game folders written as relative paths in `launcher.cfg` (such as `..\Alone in the Dark 1`): the launcher opened by the game looked for them from inside the game folder. The launcher now always reads them from its own folder, also when it is opened from a shortcut that starts in another folder (issue #17, BUGS.md C98)
+
+## v1.8.4 (2026-11-21)
+
+Two ideas from players: going back to the launcher from the game, and a cheat for infinite ammunition. Also fixed: long messages cut at the edges of the screen, and the detail level of the pause menu.
+
+- All games: **return to the launcher**. When the game is opened from the launcher, its menu says **Return to the launcher** instead of quitting, and **F1** has a **Return to the launcher** button (it asks first: what is not saved is lost). The launcher opens on the game you left. On every platform, Android included; opened without the launcher, the game quits as before (issue #13, BUGS.md C94)
+- *Alone in the Dark 3*, outside Windows: the **Difficulty level** entry of the pause menu showed the text of the exit (BUGS.md C94)
+- *Alone in the Dark* 1, 2 and 3: **Infinite ammunition** cheat in **F1**, below **Infinite life**: weapons never run out of shots, and an empty one shoots again as soon as the cheat is on. A weapon the story jams (the Gatling of *Alone in the Dark 3*, one in *Alone in the Dark 2*) shoots while the cheat is on, and is jammed again when it is off (issue #15, BUGS.md C95)
+- All games: a message wider than the screen (a long translation, such as the Spanish message of the empty Derringer in *Alone in the Dark 2*) went off both edges; it is now split in two lines (BUGS.md C96)
+- All games: **Details Level** in the pause menu said "Low": that option of the DOS versions is not used, the game always draws at full detail, so it now says "High" (issue #16, BUGS.md C97)
+- macOS: *Alone in the Dark* could close at start, during the armadillo animation. Reported and fixed by iNdioNicarao (pull request #14, BUGS.md C93)
+- README: new screenshots of the three games, with the widescreen view and the improved backgrounds
+
+## v1.8.3 (2026-11-21)
+
+Smoother on phones and lighter everywhere: the improved backgrounds and the screen effects cost much less, and several Android problems are fixed. And a new trailer.
+
+- All games with custom backgrounds: much faster. Which part of the screen keeps the game's own drawing (texts, messages) is now decided once when the screen changes, not for every pixel in every frame: on a phone it went from about 12 frames a second to 40-60 (BUGS.md C86)
+- All games with custom backgrounds: the stop when the camera changes is shorter. The masks of a camera are prepared together as soon as its background loads, a mask is not read again after a menu, and each one keeps only the part that covers something (BUGS.md C86)
+- *Alone in the Dark*: with custom backgrounds, the chosen portrait on the page of the character's story shows its new image too, not the 1992 pixels (BUGS.md C88)
+- All games: **Edge smoothing (FXAA)** and **Ambient occlusion (SSAO)** work only around the 3D models, and the ambient occlusion at half size; with a zoomed aspect ratio the effects work only on the part of the scene seen on screen. Each of them halved the frame rate of a phone (BUGS.md C86)
+- All games: the **Animation smoothing** option is removed: the game already blends the poses in every frame, and the difference could hardly be seen (BUGS.md C89)
+- All games: a new size in **Resolution**, **800** (800 × 450 zoomed, 800 × 600 in 4:3). On Android it is the size by default (new installs and **Default values**): with every effect on, a phone goes at about 50-60 frames a second. A size chosen before is kept (BUGS.md C86)
+- Android: the game is always fullscreen; the **Fullscreen** option made the system bars appear over the touch buttons, and is no longer shown on a phone (BUGS.md C90)
+- Android: coming back to the game after a call or another app left the screen black, and with Vulkan the game closed: it now carries on where it was (BUGS.md C87)
+- Android: the main menu said "Return to Linux"; it now says **Exit** in the language of the game (on Linux and macOS, "Return to Linux/macOS" in the language of the game) (BUGS.md C91)
+- Android: the **scroll bar** of the menus can be dragged with a finger, a touch on it takes the list there, and a list flicked with the finger keeps going and slows down; the Controls list can be dragged too (BUGS.md C92)
+- README: the new trailer
+
+## v1.8.2 (2026-11-20)
+
+The ideas of v1.8.0 and v1.8.1 come to *Alone in the Dark 3*: the whole trilogy now has the widescreen view.
+
+- *Alone in the Dark 3*: **widescreen view**, as in the other games: **16:9 (zoomed)** and **16:10 (zoomed)** fill a 16:9 screen and the view follows the character; menus, the inventory, books and the map stay whole in 4:3, with the street of Slaughter Gulch blurred at the sides (BUGS.md T50)
+- *Alone in the Dark 3*: with **Enhanced text**, the new smooth font in every text (books, messages, menus, inventory), with the game's own capitals redrawn, in its five languages (BUGS.md T49)
+- *Alone in the Dark 3*: **improved backgrounds in one click**: **Options** → **Improved backgrounds (Alone 3)** → **Download** (about 293 MB), on the PC and on Android. **Remove** deletes them (BUGS.md T52)
+- *Alone in the Dark 3*: **languages in one file**. Another language of the game can be a single `.language` file in `UserData\AITD3\Languages`, with its texts, voices and music; the modding guide explains how to make one (BUGS.md T51)
+- *Alone in the Dark 3*: the start menu showed wrong colours with custom backgrounds; exporting its picture now gives its real colours (BUGS.md T53)
+- *Alone in the Dark 3*: with **Enhanced text**, a page of a book kept the old font after it turned (BUGS.md T53)
+
+## v1.8.1 (2026-11-19)
+
+The ideas of v1.8.0 come to *Alone in the Dark 2*: the widescreen view, the new font, improved backgrounds in one click, and narrators in one file.
+
+- *Alone in the Dark 2*: **widescreen view**, as in *Alone in the Dark* and *Jack*: **16:9 (zoomed)** and **16:10 (zoomed)** fill a 16:9 screen and the view follows the character; menus, the inventory and books stay whole in 4:3, with the mansion of Hell's Kitchen blurred at the sides. The pictures with text of the intro are shown whole (BUGS.md A59)
+- All games with the widescreen view: in a scene, the view also keeps on screen whoever moves with the character when they fit, such as the clown coming in by the window in the intro of *Alone in the Dark 2* (BUGS.md A59)
+- *Alone in the Dark 2*: with **Enhanced text**, the new smooth font in every text (books, messages, menus, inventory), with the game's own capitals redrawn. The letters of its five languages were checked (BUGS.md A57)
+- *Alone in the Dark 2*: **improved backgrounds in one click**: **Options** → **Improved backgrounds (Alone 2)** → **Download** (about 234 MB), on the PC and on Android. **Remove** deletes them (BUGS.md C83)
+- *Alone in the Dark 2*: **other narrators**. A narrator of another CD of the game (for example your own French CD) goes in `UserData\AITD2\Voices`, as a folder or as one `.voice` file, and is chosen in **Audio** → **Narrator**: it reads the books and letters and gives the characters of the intro and the game its own voices. *Alone in the Dark 2* keeps its own choice, apart from *Alone in the Dark*'s. Explained in the modding guide (BUGS.md A58)
+
+## v1.8.0 (2026-11-19)
+
+The widescreen view, a new font, improved backgrounds in one click, and packs that keep a mod in a single file.
+
+- *Alone in the Dark* and *Jack in the Dark*: **widescreen view**. Two new choices in **Aspect ratio**, **16:9 (zoomed)** and **16:10 (zoomed)**: the game fills a 16:9 screen with no stretching and no black bars. The scene is enlarged to the width of the screen and the view follows the character up and down; new actions **Look up** and **Look down** (right stick, Page Up / Page Down) move it without moving the character. Menus, the inventory and books stay whole in 4:3, with a blurred picture of the game at the sides, and messages are always fully on screen. The resolution list gives 16:9 sizes (BUGS.md C82)
+- *Alone in the Dark* and *Jack in the Dark*: with **Enhanced text**, a new smooth font in every text (messages, books, menus, inventory, saves), with the game's own capitals redrawn. Lines and pages stay as in the original in every language, so the narrator still matches each page. Signs the 1992 font did not have ("¡", "°", "©") now show right (BUGS.md C80)
+- *Jack in the Dark* in Spanish: the lamp's action said "Vacío" (empty) instead of "Vaciar" (to empty), and did not look like an action: it is the one that defeats the puppet chasing Grace. A few other Spanish texts of Jack are corrected too (BUGS.md J5, C80)
+- *Alone in the Dark* and *Jack in the Dark*: the launcher can download the **improved backgrounds** and masks in one click: **Options** → **Improved backgrounds (Alone 1 and Jack)** → **Download**, on the PC and on Android. **Remove** deletes them (BUGS.md C83)
+- All games: **packs**. Backgrounds and masks can come in a single `.texture` file in `UserData`, and a narrator of *Alone in the Dark* in a single `.voice` file in `UserData\AITD1\Voices`. The game reads them as they are, nothing is extracted; the usual folders keep working, and a loose file comes before the pack. Explained in the modding guide, with tools to make them (BUGS.md C83, C84)
+- All games with custom backgrounds: some screens went back to the original picture or mixed both: the armadillo of the Infogrames logo stayed as a drawn outline while the 3D one rolls, the title of *Alone in the Dark* kept its original letters, and the pictures of Emily and Edward went back to the original as soon as the box with their text appeared (BUGS.md C85)
+- All games, with Vulkan: the desktop showed through the F1 window (BUGS.md C81)
+
+## v1.7.4 (2026-11-13)
+
+- *Alone in the Dark*: the game closed when reading the book in the cellar where the rats chase you. Its text did not fit in the small block of memory shared with blood and smoke, and loading a game lost part of that block for good (issue #12, BUGS.md C76)
+- All games: new **Graphics engine** option in the launcher and in F1: Direct3D 11 or Vulkan on Windows, Vulkan or OpenGL ES on Android. It applies the next time the game starts (BUGS.md C78)
+- Android: bigger text in the launcher and F1 menus, easier to read on a phone (BUGS.md C77)
+- Android: in *Alone in the Dark*, choosing Emily and pressing the on-screen **Start** began the game with Carnby. A touch on the on-screen buttons also moved the menus' pointer to the right side of the screen, where Carnby is (BUGS.md C79)
+
+## v1.7.3 (2026-11-13)
+
+- All games, with Vulkan (the default on Android, also on a computer if chosen): in some places, often where a small animation is drawn on the background, parts of the scene could come out grey or striped. Drawing switched shapes of different size without telling the graphics card, which then read the wrong points. OpenGL was not affected (BUGS.md C75)
+
+## v1.7.2 (2026-11-12)
+
+- Android: the **Controller** tab of the **Controls** window is a list again, each action with its controller buttons, which is easier to use on a phone than the picture of the controller. On a computer the picture stays (BUGS.md C74)
+
+## v1.7.1 (2026-11-12)
+
+A new launcher, and a fix for a death scene in *Alone in the Dark 2*.
+
+- All games: new launcher. A library on the left with the three games, their GOG covers and whether their folder is ready; the chosen game over its own cover, with **Play**, *Jack in the Dark*, the game language and **Options**, **Controls** and **Audio** cards. Each game has the colour of its cover, also in the windows the launcher opens and in the F1 window. Smaller, sharper text with the Inter font (BUGS.md C73)
+- All games: the **Controls** window (launcher and F1) has two tabs, **Keyboard** and **Controller**, switched with LB and RB. The controller tab is a picture of the controller where each button says what it does, and choosing it changes that (BUGS.md C73)
+- All games: in F1 the **Controls** window came out as narrow as the options window, with its texts cut; the help of some checkboxes showed twice (BUGS.md C73)
+- *Alone in the Dark 2*: in the death scene where a zombie carries Carnby away, Carnby could float behind the zombie instead of riding on his shoulder (issue #10, BUGS.md A56)
+
 ## v1.7.0 (2026-11-10)
 
 Choose between CD and AdLib music, and a fix for see-through glass in *Alone in the Dark*.

@@ -16,10 +16,12 @@ extern void playMenuSound(const char* soundName);
 
 #include "anim2d.h"
 #include "coreHooks.h"
+#include "returnToLauncher.h"
 #include "menuMouse.h"
 
 #include "nativeLife.h"
 #include "track.h"
+#include "textFixes.h"
 #include <math.h>
 #include <SDL.h>
 
@@ -321,7 +323,7 @@ void InitCopyBox(char* var0, char* var1)
     screenSm5 = var1;
 }
 
-void allocTextes(void)
+static void readTextes(void)
 {
     int currentIndex;
     u8* currentPosInTextes;
@@ -420,6 +422,13 @@ void allocTextes(void)
             }
         }
     }
+}
+
+void allocTextes(void)
+{
+    readTextes();
+    // Translation mistakes corrected (assets/textFixes, BUGS.md J5)
+    applyTextFixes(tabTextes, NUM_MAX_TEXT_ENTRY);
 }
 
 void OpenProgram(void)
@@ -589,21 +598,52 @@ void freeAll(void)
 
 textEntryStruct* getTextFromIdx(int index)
 {
-#ifndef _WIN32
-    // Platform-specific text overrides
-    // String 13 = "Return to Windows" -> platform name
-    if (index == 13)
-    {
-#if defined(__APPLE__)
-        static textEntryStruct platformReturnEntry = { 13, (u8*)"Return to macOS", 0 };
+    // The last entry of the start menu, "Return to Windows" in the game's
+    // language: string 13, in AITD3 string 14 (its 13 is "Difficulty level",
+    // BUGS.md T3). Started by the launcher, "Return to the launcher" (it opens
+    // again, BUGS.md C94); otherwise, outside Windows, the system's name in
+    // the same language, and on a phone, with nothing to go back to, "Exit"
+    // (BUGS.md C91). Texts of the game: DOS code page 437, 0x81 = u with umlaut.
+#ifdef _WIN32
+    const bool replaceExit = startedByLauncher();
 #else
-        static textEntryStruct platformReturnEntry = { 13, (u8*)"Return to Linux", 0 };
+    const bool replaceExit = true;
 #endif
-        if (platformReturnEntry.width == 0)
+    const int exitIndex = (g_gameId == AITD3) ? 14 : 13;
+    if (index == exitIndex && replaceExit)
+    {
+        static textEntryStruct platformReturnEntry = { 13, nullptr, 0 };
+        static std::string platformReturnText;
+        static std::string platformReturnLanguage;
+        if (platformReturnEntry.textPtr == nullptr || platformReturnLanguage != languageNameString)
+        {
+            platformReturnLanguage = languageNameString;
+            const bool french = languageNameString == "FRANCAIS", spanish = languageNameString == "ESPAGNOL";
+            const bool italian = languageNameString == "ITALIANO", german = languageNameString == "DEUTSCH";
+            // The built-in Russian (core/translation.h): DOS code page 866
+            const bool russian = languageNameString == "RUSSIAN";
+            if (startedByLauncher())
+                platformReturnText = russian ? "\x82\xA5\xE0\xAD\xE3\xE2\xEC\xE1\xEF \xA2 " "\xAB\xA0\xE3\xAD\xE7\xA5\xE0" : french ? "Retour au launcher" : spanish ? "Volver al launcher" : italian ? "Torna al launcher"
+                    : german ? "Zur\x81" "ck zum Launcher" : "Return to the launcher";
+            else
+            {
+#if defined(__ANDROID__)
+                platformReturnText = russian ? "\x82\xEB\xE5\xAE\xA4" : french ? "Quitter" : spanish ? "Salir" : italian ? "Esci" : german ? "Beenden" : "Exit";
+#else
+#if defined(__APPLE__)
+                const char* system = "macOS";
+#else
+                const char* system = "Linux";
+#endif
+                platformReturnText = std::string(russian ? "\x82\xA5\xE0\xAD\xE3\xE2\xEC\xE1\xEF \xA2 " : french ? "Retour sous " : spanish ? "Volver a " : italian ? "Torna a " : german ? "Zur\x81" "ck zu " : "Return to ") + system;
+#endif
+            }
+            platformReturnEntry.index = exitIndex;
+            platformReturnEntry.textPtr = (u8*)platformReturnText.c_str();
             platformReturnEntry.width = ExtGetSizeFont(platformReturnEntry.textPtr);
+        }
         return &platformReturnEntry;
     }
-#endif
 
     int currentIndex;
 

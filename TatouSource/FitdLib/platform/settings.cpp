@@ -24,6 +24,42 @@ static std::string configPath()
     return configFolder() + "aitd_remaster.cfg";
 }
 
+// Names of the on-screen controls in aitd_remaster.cfg, in TouchGroup order
+static const char* const kTouchGroupNames[6] = { "stick", "dpad", "buttons", "back", "start", "rt" };
+
+void resetTouchLayout()
+{
+    for (Settings::TouchPlace& place : g_settings.touch.place)
+        place = { false, 0.0f, 0.0f, 100 };
+    g_settings.touch.opacity = 100;
+}
+
+// "touch.<control> = x y size" (x -1: in its default place) or
+// "touch.opacity = percent": read apart, the value has spaces
+static void readTouchLine(const char* line)
+{
+    char key[64];
+    float x = -1.0f, y = -1.0f;
+    int size = 100;
+    if (sscanf(line, "touch.%63[^ =] = %f %f %d", key, &x, &y, &size) < 2)
+        return;
+    if (strcmp(key, "opacity") == 0)
+    {
+        g_settings.touch.opacity = std::clamp((int)x, 25, 200);
+        return;
+    }
+    for (int g = 0; g < 6; g++)
+    {
+        if (strcmp(key, kTouchGroupNames[g]) != 0)
+            continue;
+        Settings::TouchPlace& place = g_settings.touch.place[g];
+        place.moved = x >= 0.0f && y >= 0.0f;
+        place.x = std::clamp(x, 0.0f, 1.0f);
+        place.y = std::clamp(y, 0.0f, 1.0f);
+        place.size = std::clamp(size, 50, 200);
+    }
+}
+
 static void setDefaults()
 {
     Settings& c = g_settings;
@@ -31,7 +67,14 @@ static void setDefaults()
     c.graphics.frameLimit = 60;
     c.graphics.vsync = true;
     c.graphics.aspect = 0;
+    // Android: 800 (a phone screen drawn whole with every effect on is too
+    // much for most phones; 12-20 frames a second, BUGS.md C86). The player
+    // can choose more. Elsewhere automatic (the size of the screen)
+#ifdef __ANDROID__
+    c.graphics.resolution = 800;
+#else
     c.graphics.resolution = 0;
+#endif
     c.graphics.integerScale = 0;
     c.graphics.integerResolution = 0;
     c.graphics.enhancedText = false;
@@ -45,15 +88,15 @@ static void setDefaults()
     c.postProcessing.enableSSAO = false;
     c.postProcessing.antialiasing = 0;
 
-    c.animation.enablePoseSmoothing = false;
-
     c.audio.musicVolume = 100;
     c.audio.soundVolume = 100;
     c.audio.adlibMusic = false;
     c.audio.voices[0] = '\0';
+    c.audio.voicesAitd2[0] = '\0';
 
     c.cheats.enabled = false;
     c.cheats.infiniteLife = false;
+    c.cheats.infiniteAmmo = false;
 
     c.gameData.language[0] = '\0';
 
@@ -63,6 +106,8 @@ static void setDefaults()
     c.debug.dumpLifeScripts = false;
     c.debug.generateNativeLifeScripts = false;
     c.debug.enableNativeLifeScripts = false;
+
+    resetTouchLayout();
 
     controlsResetDefaults();
     controlsAnalog().modernStick = true;
@@ -131,6 +176,11 @@ void loadSettings()
             readControlsLine(line);
             continue;
         }
+        if (strncmp(line, "touch.", 6) == 0)
+        {
+            readTouchLine(line);
+            continue;
+        }
 
         char key[128];
         char value[128];
@@ -153,15 +203,16 @@ void loadSettings()
         else if (strcmp(key, "postprocessing.scanlineLevel") == 0) c.postProcessing.scanlineLevel = std::clamp(atoi(value), 1, 4);
         else if (strcmp(key, "postprocessing.ssao") == 0) c.postProcessing.enableSSAO = isTrue(value);
         else if (strcmp(key, "postprocessing.antialiasing") == 0) c.postProcessing.antialiasing = atoi(value);
-        else if (strcmp(key, "animation.poseSmoothing") == 0) c.animation.enablePoseSmoothing = isTrue(value);
         else if (strcmp(key, "audio.musicVolume") == 0) c.audio.musicVolume = atoi(value);
         else if (strcmp(key, "audio.soundVolume") == 0) c.audio.soundVolume = atoi(value);
         else if (strcmp(key, "audio.music") == 0) c.audio.adlibMusic = strcmp(value, "adlib") == 0;
         else if (strcmp(key, "audio.voices") == 0) copyText(c.audio.voices, sizeof(c.audio.voices), value);
+        else if (strcmp(key, "audio.voicesAitd2") == 0) copyText(c.audio.voicesAitd2, sizeof(c.audio.voicesAitd2), value);
         else if (strcmp(key, "controller.modernStick") == 0) controlsAnalog().modernStick = isTrue(value);
         else if (strcmp(key, "controller.vibration") == 0) controlsAnalog().vibration = isTrue(value);
         else if (strcmp(key, "cheats.enabled") == 0) c.cheats.enabled = isTrue(value);
         else if (strcmp(key, "cheats.infiniteLife") == 0) c.cheats.infiniteLife = isTrue(value);
+        else if (strcmp(key, "cheats.infiniteAmmo") == 0) c.cheats.infiniteAmmo = isTrue(value);
         else if (strcmp(key, "gamedata.language") == 0) copyText(c.gameData.language, sizeof(c.gameData.language), value);
         else if (strcmp(key, "debug.graphicsValidation") == 0) c.debug.enableGraphicsValidation = isTrue(value);
         else if (strcmp(key, "debug.logLifeScripts") == 0) c.debug.logLifeScripts = isTrue(value);
@@ -176,7 +227,7 @@ void loadSettings()
     // Values out of range go back to something safe
     if (c.graphics.frameLimit != 0)
         c.graphics.frameLimit = clampInt(c.graphics.frameLimit, 15, 1000);
-    if (c.graphics.aspect < 0 || c.graphics.aspect > 2)
+    if (c.graphics.aspect < 0 || c.graphics.aspect > 4)
         c.graphics.aspect = 0;
     if (c.graphics.resolution != 0 && (c.graphics.resolution < 320 || c.graphics.resolution > 3840))
         c.graphics.resolution = 0;
@@ -213,28 +264,28 @@ void saveSettings()
     fprintf(file, "graphics.resolution = %d\n", c.graphics.resolution);
     fprintf(file, "graphics.integerScale = %d\n", c.graphics.integerScale);
     fprintf(file, "graphics.integerResolution = %d\n", c.graphics.integerResolution);
-    fprintf(file, "graphics.enhancedText = %s\n", flag(c.graphics.enhancedText));
-    fprintf(file, "graphics.customBackgrounds = %s\n\n", flag(c.graphics.customBackgrounds));
+    fprintf(file, "graphics.enhancedText = %s\n", flag(c.graphics.enhancedText));    fprintf(file, "graphics.customBackgrounds = %s\n\n", flag(c.graphics.customBackgrounds));
 
-    fprintf(file, "# Screen effects and animation\n");
+    fprintf(file, "# Screen effects\n");
     fprintf(file, "postprocessing.bloom = %s\n", flag(c.postProcessing.enableBloom));
     fprintf(file, "postprocessing.filmGrain = %s\n", flag(c.postProcessing.enableFilmGrain));
     fprintf(file, "postprocessing.scanlines = %s\n", flag(c.postProcessing.enableScanlines));
     fprintf(file, "postprocessing.scanlineLevel = %d\n", c.postProcessing.scanlineLevel);
     fprintf(file, "postprocessing.ssao = %s\n", flag(c.postProcessing.enableSSAO));
-    fprintf(file, "postprocessing.antialiasing = %d\n", c.postProcessing.antialiasing);
-    fprintf(file, "animation.poseSmoothing = %s\n\n", flag(c.animation.enablePoseSmoothing));
+    fprintf(file, "postprocessing.antialiasing = %d\n\n", c.postProcessing.antialiasing);
 
     fprintf(file, "# Audio (0-100), narrator (a folder of Voices, empty = English) and language\n");
     fprintf(file, "audio.musicVolume = %d\n", c.audio.musicVolume);
     fprintf(file, "audio.soundVolume = %d\n", c.audio.soundVolume);
     fprintf(file, "audio.music = %s\n", c.audio.adlibMusic ? "adlib" : "cd");
     fprintf(file, "audio.voices =\"%s\"\n", c.audio.voices);
+    fprintf(file, "audio.voicesAitd2 =\"%s\"\n", c.audio.voicesAitd2);
     fprintf(file, "gamedata.language = \"%s\"\n\n", c.gameData.language);
 
     fprintf(file, "# Cheats (F1): enabled turns them on\n");
     fprintf(file, "cheats.enabled = %s\n", flag(c.cheats.enabled));
-    fprintf(file, "cheats.infiniteLife = %s\n\n", flag(c.cheats.infiniteLife));
+    fprintf(file, "cheats.infiniteLife = %s\n", flag(c.cheats.infiniteLife));
+    fprintf(file, "cheats.infiniteAmmo = %s\n\n", flag(c.cheats.infiniteAmmo));
 
     fprintf(file, "# Controls (modernStick: the left stick walks where it points, seen from the camera;\n");
     fprintf(file, "# vibration: the controller vibrates when hit, dying or shooting)\n");
@@ -242,6 +293,16 @@ void saveSettings()
     fprintf(file, "controller.vibration = %s\n", flag(controlsAnalog().vibration));
     for (int a = 0; a < kGameActionCount; a++)
         fprintf(file, "controls.%s = %s\n", gameActionId((GameAction)a), bindingsToText(controlsBindings((GameAction)a)).c_str());
+
+    fprintf(file, "\n# On-screen controls of touch screens: centre x y (0-1 of the screen; -1 -1 = default place)\n");
+    fprintf(file, "# and size (percent); opacity in percent\n");
+    for (int g = 0; g < 6; g++)
+    {
+        const Settings::TouchPlace& place = c.touch.place[g];
+        fprintf(file, "touch.%s = %.4f %.4f %d\n", kTouchGroupNames[g], place.moved ? place.x : -1.0f,
+            place.moved ? place.y : -1.0f, place.size);
+    }
+    fprintf(file, "touch.opacity = %d\n", c.touch.opacity);
 
     fprintf(file, "\n# Developer settings (by hand)\n");
     fprintf(file, "graphics.renderer = %s\n", c.graphics.rendererBackend);

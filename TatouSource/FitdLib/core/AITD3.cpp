@@ -145,7 +145,7 @@ void startAITD3()
 			{
 				// Out through cleanupAndExit: the sound stopped first; with music
 				// playing, exit() closed its file under the sound thread (BUGS.md A33)
-				cleanupAndExit();
+				quitGame();
 
 				break;
 			}
@@ -812,6 +812,7 @@ void AITD3_showMap()
 	printf(MLOOP_TAG "Map opened: floor %d, room %d, %s\n", g_currentFloor, currentRoom, arrow ? "with its arrow" : "no arrow there");
 
 	SaveTimerAnim();
+	ScreenOverPlay screenOverPlay;   // a 4:3 screen in the zoomed aspect ratios (widescreen.cpp)
 	while (key || Click)   // Tab, which opened it
 		process_events();
 

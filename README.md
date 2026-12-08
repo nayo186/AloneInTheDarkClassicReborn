@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.png" alt="Alone in the Dark: Classic Reborn" width="600"></p>
+
 # Alone in the Dark: Classic Reborn
 
 <a href="https://recomplauncher.com/game/aloneinthedarkclassicreborn"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
@@ -14,14 +16,14 @@ Classic Reborn is a C++17 source port of the Infogrames engine, built on a decom
 
 ## Trailer
 
-<p align="center"><a href="https://youtu.be/WBA-nOCI12k"><img src="docs/images/trailer.jpg" alt="Watch the trailer on YouTube" width="80%"></a></p>
+<p align="center"><a href="https://youtu.be/cziOu0ecWaI"><img src="docs/images/trailer.jpg" alt="Watch the trailer on YouTube" width="80%"></a></p>
 
 ## Screenshots
 
 <table>
   <tr>
     <td align="center"><img src="docs/images/aitd1-compare-gog.jpg" alt="The GOG edition" width="100%"><br><sub>The GOG edition</sub></td>
-    <td align="center"><img src="docs/images/aitd1-compare-hd.jpg" alt="Classic Reborn with the HD pack" width="100%"><br><sub>Classic Reborn with the HD pack</sub></td>
+    <td align="center"><img src="docs/images/aitd1-compare-widescreen.jpg" alt="Classic Reborn: widescreen and improved backgrounds" width="100%"><br><sub>Classic Reborn: widescreen and improved backgrounds</sub></td>
   </tr>
 </table>
 
@@ -34,8 +36,8 @@ Classic Reborn is a C++17 source port of the Infogrames engine, built on a decom
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/aitd1-bedroom-hd.jpg" alt="Emily in the bedroom" width="100%"></td>
-    <td align="center"><img src="docs/images/aitd1-fight-hd.jpg" alt="A fight" width="100%"></td>
+    <td align="center"><img src="docs/images/aitd1-caves.jpg" alt="Edward in the caves" width="100%"><br><sub>Edward in the caves</sub></td>
+    <td align="center"><img src="docs/images/aitd1-fight.jpg" alt="A fight in the hall" width="100%"><br><sub>A fight in the hall</sub></td>
   </tr>
 </table>
 
@@ -43,8 +45,8 @@ Classic Reborn is a C++17 source port of the Infogrames engine, built on a decom
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/aitd2-intro-hd.jpg" alt="The intro: the clown and the old man" width="100%"><br><sub>The intro, with the HD pack</sub></td>
-    <td align="center"><img src="docs/images/aitd2-gangster-hd.jpg" alt="Carnby and a gangster on the landing" width="100%"><br><sub>Carnby and a gangster, with the HD pack</sub></td>
+    <td align="center"><img src="docs/images/aitd2-fight.jpg" alt="A fight by the Christmas tree" width="100%"><br><sub>A fight by the Christmas tree</sub></td>
+    <td align="center"><img src="docs/images/aitd2-grace.jpg" alt="Grace in the kitchen" width="100%"><br><sub>Grace in the kitchen</sub></td>
   </tr>
 </table>
 
@@ -52,8 +54,8 @@ Classic Reborn is a C++17 source port of the Infogrames engine, built on a decom
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/aitd3-portrait-hd.jpg" alt="Carnby by the portrait in the bedroom" width="100%"><br><sub>Carnby by the portrait, with the HD pack</sub></td>
-    <td align="center"><img src="docs/images/aitd3-saloon-hd.jpg" alt="Carnby behind the saloon's bar" width="100%"><br><sub>The saloon, with the HD pack</sub></td>
+    <td align="center"><img src="docs/images/aitd3-saloon.jpg" alt="Carnby in the saloon" width="100%"><br><sub>Carnby in the saloon</sub></td>
+    <td align="center"><img src="docs/images/aitd3-portrait.jpg" alt="Carnby by the portrait in the bedroom" width="100%"><br><sub>Carnby by the portrait in the bedroom</sub></td>
   </tr>
 </table>
 
@@ -101,21 +103,23 @@ It is not a static recompilation: a static recompilation translates the machine 
 
 ## What it adds
 
+- **Widescreen view** (all the games): the game fills a 16:9 screen with no stretching and no black bars. The scene is enlarged to the width of the screen and the view follows the character up and down; the right stick (or Page Up / Page Down) looks up and down. Menus, the inventory and books stay whole in 4:3, with a blurred picture of the game at the sides. Choose **16:9 (zoomed)** or **16:10 (zoomed)** in **Aspect ratio** (see [Widescreen view](#widescreen-view)).
 - **Fixes** to the original: objects drawn in the wrong order, monsters stuck at windows, gaps in 3D models, lines at the edges of masks, game speed tied to the frame rate, and many more (see `docs/baseline/BUGS.md`).
-- **Launcher** to choose the game, its language (the five of the GOG and Steam editions: English, French, German, Italian, Spanish) and the data folder, with the same options as the in-game **F1** window. The menus are translated into the same five languages.
-- **Screen options**: resolution, aspect ratio (4:3, 16:10, stretched), integer scaling, fullscreen, frame limit, VSync.
-- **Optional effects**: edge smoothing (FXAA) on the 3D models, bloom from the painted backgrounds, film grain, CRT scanlines, ambient occlusion (SSAO), smoother animations, sharper text.
-- **Custom backgrounds**: export every background and mask of the game, enlarge or repaint them, and the game uses yours. Ready-made **HD packs** are available for *Alone in the Dark*, *Jack in the Dark*, *Alone in the Dark 2* and *Alone in the Dark 3* (see [Custom backgrounds](#custom-backgrounds)). Backgrounds, masks, animated sequences, music and narrators can all be changed: see the **[modding guide](MODDING.md)**.
+- **Launcher** to choose the game, its language (the five of the GOG and Steam editions: English, French, German, Italian, Spanish) and the data folder, with the same options as the in-game **F1** window. The menus are translated into the same five languages and Russian. When you quit a game opened from the launcher, you go back to the launcher, on the game you left.
+- **Screen options**: resolution, aspect ratio (4:3, 16:10, stretched, and the zoomed widescreen view), integer scaling, fullscreen, frame limit, VSync.
+- **Optional effects**: edge smoothing (FXAA) on the 3D models, bloom from the painted backgrounds, film grain, CRT scanlines, ambient occlusion (SSAO), enhanced text (in *Alone in the Dark* and *Jack in the Dark*, a new smooth font with the game's own capitals; pages and lines stay as in the original).
+- **Custom backgrounds**: export every background and mask of the game, enlarge or repaint them, and the game uses yours. Ready-made **HD packs** are available for *Alone in the Dark*, *Jack in the Dark*, *Alone in the Dark 2* and *Alone in the Dark 3*; the improved backgrounds and masks of *Alone in the Dark* and *Jack* download from the launcher in one click (see [Custom backgrounds](#custom-backgrounds)). Backgrounds, masks, animated sequences, music and narrators can all be changed: see the **[modding guide](MODDING.md)**.
 - **Controls**: keyboard and game controller (Xbox, PlayStation, Nintendo Switch Pro and most other USB or Bluetooth controllers), every action can be changed, several inputs per action.
 - **Modern left stick**: the character walks where you push the stick, seen from the camera, like the Resident Evil HD remasters; the D-pad and the keys stay tank controls (see [Controls](#controls)).
 - **Controller vibration**: a little when you are hit or shoot, more when you die; it can be turned off in **Controls**.
-- **Cheats** (F1): infinite life (in all four games), behind an "Enable cheats" switch.
+- **Cheats** (F1): infinite life (in all four games) and infinite ammunition (in *Alone in the Dark* 1, 2 and 3), behind an "Enable cheats" switch.
 - **Your original CD**: play from an image of it (`.cue` and `.bin`, or `.iso`), read as it is (see [Your original CD](#your-original-cd)).
 - **Game file check**: the launcher checks the files of your game folder against the editions we know and warns if one is missing or different (see [Checking the game files](#checking-the-game-files)).
 - **Separate volumes** for music and for voices and effects.
 - **CD or AdLib music** in *Alone in the Dark* and *Alone in the Dark 2*, which come with both.
 - **Narrators**: the French CD's narrator (from your own CD) or a fans' dubbing, with any text language; in *Alone in the Dark 2* and *3* the narrator reads the books from the CD, and fans can dub it too (see [Narrators](#narrators)).
 - ***Alone in the Dark 3* in any of its languages** over your GOG or Steam installation, with the files of that language (English, French, German, Italian, and Spanish from the original Spanish CD): texts, voices and narrator (see [Other languages in Alone in the Dark 3](#other-languages-in-alone-in-the-dark-3)).
+- **Russian**: *Alone in the Dark* and *Alone in the Dark 2* in Russian, built in, with the translations of the [Old-Games.ru](https://www.old-games.ru) translation bureau; *Alone in the Dark 3* with their Russian CD (see [Russian](#russian)).
 - **Saves** in the format of the GOG edition: saves made in the GOG game load here (the three *Alone in the Dark* games).
 - **Menus** that adapt to any window size and work with mouse, keyboard, controller and touch.
 - **Android**: the four games on a phone, with on-screen controls as a controller (see [On Android](#on-android-experimental)).
@@ -124,11 +128,11 @@ It is not a static recompilation: a static recompilation translates the machine 
 
 1. Build the project (see [Building](#building)) or get a release.
 2. Run **`Launcher.exe`** (next to `Tatou.exe`). On Linux: **`Launcher`** (next to `Tatou`), see [On Linux](#on-linux).
-3. Choose the game's tab (**Alone in the Dark**, **Alone in the Dark 2** or **Alone in the Dark 3**), press **Browse** and choose your game folder:
+3. Choose the game in the library on the left (**Alone in the Dark**, **Alone in the Dark 2** or **Alone in the Dark 3**), press **Browse** and choose your game folder:
    - a **GOG or Steam installation**: the folder with `GAME.GOG` (or its `INDARK` subfolder; `INDARK2` for *Alone in the Dark 2*, `INDARK3` for *Alone in the Dark 3*). Music and voices are read straight from the CD image (for *Alone in the Dark 3*, from its `MUSIC` folder); nothing is extracted or written there;
    - or a **copy of the game files** (a folder with the `.PAK` files; Jack in the Dark in its `JACK` subfolder);
    - or a folder with **your original CD as an image** (`.cue` and `.bin`, or `.iso`; see [Your original CD](#your-original-cd)).
-4. Choose the language of the game and press **Play** (see [Languages](#languages)). *Jack in the Dark* has its own button, in the *Alone in the Dark* tab, when its files are found.
+4. Choose the language of the game and press **Play** (see [Languages](#languages)). *Jack in the Dark* has its own button, next to **Play** on the *Alone in the Dark* page, when its files are found.
 
 **Everything in one folder (portable).** Each game can also live inside `UserData`, in its own **`GAME`** folder (the launcher creates them empty): `UserData\AITD1\GAME` (with *Jack in the Dark*), `UserData\AITD2\GAME` and `UserData\AITD3\GAME`. Copy your GOG or Steam installation there; only these files are needed (the rest, like DOSBox, GOG's saves or the installers, can be left out):
 
@@ -142,7 +146,7 @@ When the launcher opens, a game with no folder chosen takes its `GAME` folder, a
 
 **Updates.** When it opens, the launcher asks GitHub for the latest release of this project and, if there is a newer one, offers to install it; the **Update** button next to the version (bottom right) looks again. Installing downloads the package for your system and replaces only the programs and the documents next to them: `UserData` (options, saves, backgrounds) and `launcher.cfg` are never touched. Then close the launcher and open it again. The launcher connects to the internet only for this, and the game never does.
 
-**Starting a game without the launcher** (for example from a frontend that lists your games, each one as its own entry). The simple way is enough for almost everyone: open the launcher once, choose the game folder and the language there, and set the rest in **Advanced options** (or in the game, with F1). From then on, each game only needs its name:
+**Starting a game without the launcher** (for example from a frontend that lists your games, each one as its own entry). The simple way is enough for almost everyone: open the launcher once, choose the game folder and the language there, and set the rest with its **Options**, **Controls** and **Audio** cards (or in the game, with F1). From then on, each game only needs its name:
 
 ```
 Tatou.exe --game aitd1
@@ -156,7 +160,19 @@ Tatou.exe --game aitd3
 Only if you want something else for one entry, add it to the line:
 
 - `--data "<folder>"`: another game folder, the same kind you would choose with **Browse** (for example `--data "C:\GOG Games\Alone in the Dark"` or `--data "C:\GOG Games\Alone in the Dark 2"`); `--data=<folder>`, in one piece, means the same;
-- `--lang <language>`: another language of the game for that session (`ENGLISH`, `FRANCAIS`, `DEUTSCH`, `ESPAGNOL` or `ITALIANO`).
+- `--lang <language>`: another language of the game for that session (`ENGLISH`, `FRANCAIS`, `DEUTSCH`, `ESPAGNOL` or `ITALIANO`; `RUSSIAN` in *Alone in the Dark* 1 and 2, and in *3* with the Russian CD in its `Languages` folder).
+
+### Adding the games to Steam (and the Steam Deck)
+
+<p align="center"><img src="docs/images/steam-hero.jpg" alt="Alone in the Dark: Classic Reborn artwork by urbangangsta101" width="800"></p>
+
+Each game can be its own entry in your Steam library, with its own artwork:
+
+1. Open the launcher once and choose each game's folder and language there.
+2. In Steam: **Games** → **Add a Non-Steam Game to My Library** → **Browse...**, choose `Tatou.exe` (`Tatou` on Linux and the Steam Deck, in desktop mode) and add it. Do it once for each game you want.
+3. Right-click each new entry → **Properties**: give it the game's name and, in **Launch options**, its game: `--game aitd1`, `--game jack`, `--game aitd2` or `--game aitd3`.
+
+**Artwork.** urbangangsta101 made covers, banners and logos of *Classic Reborn* for each game, on SteamGridDB: [Alone in the Dark and Jack in the Dark](https://www.steamgriddb.com/game/3276), [Alone in the Dark 2](https://www.steamgriddb.com/game/29869), [Alone in the Dark 3](https://www.steamgriddb.com/game/38182). Right-click an entry → **Manage** → **Set custom artwork** to use one; the whole set, also as PNG, is in [issue #20](https://github.com/nayo186/AloneInTheDarkClassicReborn/issues/20).
 
 ### Your original CD
 
@@ -167,7 +183,7 @@ If you own the original CD of a game, you can play from an image of it instead o
 
 Everything is read straight from the image: the game files (from its `INDARK`, `INDARK2` or `INDARK3` folder, and *Jack in the Dark* from `JACK`), the voices and the music tracks. Nothing is extracted, and nothing is written next to the image: options, saves and the log go to `UserData`, as with GOG. The languages on the CD are offered in the launcher.
 
-**Editions.** The game knows the files of the GOG and Steam editions, which are the English CDs, and of the Spanish CD of *Alone in the Dark 3*. Other CDs (other countries, other years) should work too, but some may have small differences: the launcher checks the files of your CD as those of any game folder and warns you if one is in no edition we know (see [Checking the game files](#checking-the-game-files)). If something goes wrong, please open an issue saying which edition you have (language, year) and attach `launcher.log` and `tatou.log`: they list the files that differ, which is what we need to make it work. If everything works, please tell us too, so your edition can be added to the known ones.
+**Editions.** The game knows the files of the GOG and Steam editions, which are the English CDs, and of the Spanish CD of *Alone in the Dark 3* and the Russian CD of Old-Games.ru (see [Russian](#russian)). Other CDs (other countries, other years) should work too, but some may have small differences: the launcher checks the files of your CD as those of any game folder and warns you if one is in no edition we know (see [Checking the game files](#checking-the-game-files)). If something goes wrong, please open an issue saying which edition you have (language, year) and attach `launcher.log` and `tatou.log`: they list the files that differ, which is what we need to make it work. If everything works, please tell us too, so your edition can be added to the known ones.
 
 ### Checking the game files
 
@@ -191,17 +207,26 @@ GOG and Steam sell the same edition of each game, with the same languages:
 
 The narrator reads with any text language. A French narrator only came on the old French CD of *Alone in the Dark* (1993), not in GOG or Steam; if you own it, see [Narrators](#narrators).
 
+### Russian
+
+The game can be played in Russian thanks to the translations of the **[Old-Games.ru](https://www.old-games.ru) translation bureau**: thank you! In Russian, the credits of *Alone in the Dark* and *Alone in the Dark 2* name their team.
+
+- ***Alone in the Dark* and *Alone in the Dark 2***: Russian is built into the game. Choose **Русский** in **Game language**: the texts, the books and the texts drawn in pictures and animations are in Russian, over your GOG or Steam edition. The voices stay those of your edition.
+- ***Alone in the Dark 3***: with the Russian CD of Old-Games.ru (version 1.0, 2019, as `.bin` and `.cue`, `.iso` or its files). Put it in `UserData\AITD3\Languages\Russian` and choose **Русский** in **Game language**, or choose its folder as the game folder with **Browse**. Nothing is extracted.
+
+With **Enhanced text**, the Russian letters are drawn with the game's own capitals and a free font with the Russian alphabet (Ponomar, Alegreya and Podkova). The menus (launcher and F1) can be in Russian too: **Русский** in **Interface**.
+
 **Changing them** takes a click:
 
 - **Game language:** the **Game language** list on each game's page of the launcher. It is kept for next time.
 - **Menu language** (launcher and F1): **Interface**, at the top right of the launcher.
-- **Narrator**, if you added extra voices: the **Narrator** list of the **Audio** window, in the launcher's **Advanced options** or in the game with **F1**.
+- **Narrator**, if you added extra voices: the **Narrator** list of the **Audio** window, in the launcher (its **Audio** card) or in the game with **F1**.
 
 ### Other languages in Alone in the Dark 3
 
 GOG and Steam sell *Alone in the Dark 3* one language at a time (English, French, German or Italian), and each language has its own texts, voices, narrator and some data files. Spanish was only on the original Spanish CD. The launcher offers the language of your installation; any other one you own can be added as a folder, and the game reads it over your installation without changing it:
 
-1. Open `UserData\AITD3\Languages` (next to `Launcher.exe`; the launcher creates it the first time it opens) and make a folder in it named `English`, `French`, `German`, `Italian` or `Spanish`.
+1. Open `UserData\AITD3\Languages` (next to `Launcher.exe`; the launcher creates it the first time it opens) and make a folder in it named `English`, `French`, `German`, `Italian`, `Spanish` or `Russian`.
 2. Put that language's files in it, from the `INDARK3` folder of an installation in that language (or the whole folder):
 
    | Language | Files |
@@ -211,10 +236,13 @@ GOG and Steam sell *Alone in the Dark 3* one language at a time (English, French
    | German | `DEUTSCH.PAK`, `LISTSAMP.PAK`, `LISTLIFE.PAK`, `ITD_RESS.PAK`, `LISTMAT.PAK`, `LISTTRAK.PAK`, `PRIORITY.ITD` |
    | Italian | `ITALIANO.PAK`, `LISTSAMP.PAK`, `LISTLIFE.PAK`, `LISTANIM.PAK`, `ITD_RESS.PAK`, `LISTMAT.PAK`, `LISTTRAK.PAK`, `PRIORITY.ITD` |
    | Spanish (CD) | `ESPAGNOL.PAK`, `LISTSAMP.PAK`, `LISTLIFE.PAK`, `PRIORITY.ITD`, `ITD_RESS.PAK` |
+   | Russian (CD of Old-Games.ru) | the whole `INDARK3` folder of the CD (its Russian texts are in its `ENGLISH.PAK`) |
 
    With a French installation, the other languages also need its `OBJETS.ITD`, and French over any other one needs its own: the French version numbers its scripts differently. A folder that lacks a file it needs is not offered (the launcher writes which one in `launcher.log`).
 3. For the voiced intro and the narrator, add that language's audio tracks: the files of its `MUSIC` folder (`Track02.ogg`...) as they are, or named after the track minus 1 (`01.ogg`...), as `.ogg`, `.wav` or `.mp3`. Without them, the texts and the voices of the scenes are in that language and the intro and the books are read by the narrator of your installation. The narrator's timing of each language is built into the game.
-4. The Spanish CD also works as **an image**: its `.bin` (or `.img`) with its `.cue` of the same name in the `Spanish` folder. Everything is read straight from the image; nothing is extracted.
+4. The Spanish CD and the Russian CD also work as **an image**: its `.bin` (or `.img`) with its `.cue` of the same name in the `Spanish` or `Russian` folder. Everything is read straight from the image; nothing is extracted.
+
+   **Or one file:** the files of a language folder (and its tracks) can go in a single `Spanish.language` file (or `French.language`...) in `Languages`, instead of the folder (a language pack, see the [modding guide](MODDING.md#language-packs-language)). A folder with the same name comes first.
 5. In the launcher, choose the language in the **Game language** list of the *Alone in the Dark 3* page (it appears once the folder is found) and press **Play**.
 
 Your installation is not changed, and choosing its language goes back to it. No game files are included with this project: you need your own copies.
@@ -261,10 +289,10 @@ Everything else works as on Windows and Linux: the options, the controllers, the
 1. **Install the app.** On the phone, download `ClassicReborn-<version>-android.apk` from the [latest release](https://github.com/nayo186/AloneInTheDarkClassicReborn/releases/latest) and open it. The first time, Android asks to allow your browser (or file manager) to install apps: allow it. It is not on Google Play, so Play Protect may warn about an unknown app: choose to install anyway. The app is called **Alone in the Dark: Classic Reborn**.
 2. **Bring the game to the phone.** Copy a folder with the game to the phone, in any way: with a USB cable to **Download**, on a memory card, from a cloud drive... Any of these:
    - your **GOG or Steam installation** from a PC (the folder with `GAME.GOG`, or with `INDARK3` and `MUSIC` for *Alone in the Dark 3*);
-   - a folder with **your original CD as an image** (`.cue` and `.bin`, or `.iso`; see [Your original CD](#your-original-cd)). Import it on the game's tab before anything else: once the game is there, a CD image on the *Alone in the Dark* tab is taken as a narrator and on the *Alone in the Dark 3* tab as a language;
+   - a folder with **your original CD as an image** (`.cue` and `.bin`, or `.iso`; see [Your original CD](#your-original-cd)). Import it on the game's page before anything else: once the game is there, a CD image on the *Alone in the Dark* page is taken as a narrator and on the *Alone in the Dark 3* page as a language;
    - a game's folder of **`UserData`** from Classic Reborn on your PC, such as `UserData\AITD3`, with its `GAME` folder and everything you added (`Languages`, `Voices`, `Backgrounds`, `Masks`, `Saves`);
    - the whole **`UserData`** folder, with every game at once.
-3. **Import it.** In the launcher, choose the game's tab, press **Import...** and choose that folder ("Use this folder"). The app copies what it recognises, in one go: the game (only the files it uses), and the languages, narrators, custom backgrounds, masks and saves its folder has. A folder named `AITD1`, `AITD2` or `AITD3` goes to that game, whatever the tab. You can also import only a language of *Alone in the Dark 3*, a narrator of *Alone in the Dark* or a `Backgrounds` or `Masks` folder later. When the cover turns to colour the game is ready, and the folder you copied can be deleted.
+3. **Import it.** In the launcher, choose the game at the top, press **Import...** and choose that folder ("Use this folder"). The app copies what it recognises, in one go: the game (only the files it uses), and the languages, narrators, custom backgrounds, masks and saves its folder has. A folder named `AITD1`, `AITD2` or `AITD3` goes to that game, whatever the game chosen. You can also import only a language of *Alone in the Dark 3*, a narrator of *Alone in the Dark* or a `Backgrounds` or `Masks` folder later. When the cover turns to colour the game is ready, and the folder you copied can be deleted.
 4. Choose the language and press **Play**. The launcher turns with the phone; the game is always on its side.
 
 **Loading the games, step by step** (for example *Alone in the Dark* from GOG, with a USB cable):
@@ -272,21 +300,23 @@ Everything else works as on Windows and Linux: the options, the controllers, the
 1. On the PC, find the game's folder: `C:\GOG Games\Alone in the Dark` for GOG, or `steamapps\common\Alone in the Dark` in your Steam library (the folder with `GAME.GOG` inside). If you already play with Classic Reborn on the PC, you can take `UserData\AITD1` from its folder instead: it brings your saves, narrators and backgrounds too.
 2. Connect the phone to the PC with a USB cable and, on the phone, choose **File transfer** in the USB notification.
 3. On the PC, the phone shows up as a drive: copy the whole folder into its **Download** folder.
-4. On the phone, open **Alone in the Dark: Classic Reborn**, choose the **Alone in the Dark** tab and press **Import...** at the bottom.
+4. On the phone, open **Alone in the Dark: Classic Reborn**, choose **AITD** at the top and press **Import...** at the bottom.
 5. Android's folder picker opens: go to **Download**, tap the game's folder (go *into* it) and press **Use this folder**, then **Allow**.
 6. Wait for "Copying the game... 100%" and "Game imported.": the cover turns to colour and the game is ready. The copy in **Download** can now be deleted.
 
-The same for *Alone in the Dark 2* and *3*, each on its own tab, or all at once by importing the whole `UserData` folder from the PC. Instead of a cable, the folder can come on a memory card, a USB stick or from a cloud drive: whatever lets you put it on the phone.
+The same for *Alone in the Dark 2* and *3*, each chosen at the top, or all at once by importing the whole `UserData` folder from the PC. Instead of a cable, the folder can come on a memory card, a USB stick or from a cloud drive: whatever lets you put it on the phone.
 
 **Why import?** Android keeps each app's files to itself: the game lives in the app's own folder (`Android/data/com.classicreborn.game/files`, with `UserData` inside, as on the PC), and since Android 11 other apps and the phone's file manager cannot copy into it. Import is the way in. Uninstalling the app deletes that folder, games and saves included.
 
 **On-screen controls.** A semi-transparent controller over the game, sized the same on every phone: in the black bars at the sides of the picture when they are wide enough, otherwise over its edges. It is a virtual controller with the same buttons as the [Controls](#controls) table: the **D-pad** (bottom left) is the tank control and the **stick** (it appears where you put your thumb on the left half) walks where you push it, as the modern left stick; **A**, **B**, **Y**, **Start**, **Back** and **RT** do what they do on a controller. Only the buttons that have an action show (Y only in *Alone in the Dark 3*), and a change in **Controls** changes them too. Several fingers work at once. They hide when a controller (Bluetooth or USB) or a keyboard is used, and come back with a touch. Android's **Back** key is **B** (pause). The menus (launcher and F1) work with the finger: tap to choose, drag to scroll.
 
+**Moving and resizing them.** In **F1 > Controls**, **Controller** tab, **Edit on-screen controls** shows them over the paused game: drag each one (the stick, the D-pad, the A B X Y buttons, Back, Start, RT) where you like, touch one to change its size with **Size** (50 to 200 %), and make them all more or less see-through with **Opacity**. **Restore original layout** puts everything back as it was, and **Done** saves it. The places are kept as parts of the screen, so they fit another phone too.
+
 **Updates.** As on the PC, the launcher looks for a newer version when it opens (and with **Update**). Installing downloads the new app and Android asks you to update it: accept. Your games, saves and options are kept. The first time, Android asks to allow the app to install apps: allow it.
 
 ## Controls
 
-Every action can be changed in **Controls** (F1 window or launcher). Defaults:
+Every action can be changed in **Controls** (the launcher's **Controls** card, or F1 in the game). It has two tabs, **Keyboard** and **Controller** (LB and RB switch them): the controller tab is a picture of the controller where each button says what it does, and a click on it (or A) changes that. With a PlayStation or Switch controller connected, the buttons get their own names. Defaults:
 
 | Action | Keyboard | Controller |
 | --- | --- | --- |
@@ -297,6 +327,7 @@ Every action can be changed in **Controls** (F1 window or launcher). Defaults:
 | Confirm / inventory | Enter | Start |
 | Cancel / pause menu | Esc | B |
 | Map (Alone in the Dark 3) | Tab | Y |
+| Look up / down (widescreen view) | Page Up / Page Down | Right stick |
 | Options window (F1) | F1 or Home | Back |
 | Fullscreen | F11 or Alt+Enter | — |
 
@@ -315,7 +346,7 @@ Every action can be changed in **Controls** (F1 window or launcher). Defaults:
 
 **Modern left stick.** With the left stick the character walks where you push it, seen from the camera: up walks away from the camera, down towards it. When the camera changes, the direction is kept until you release the stick or push it elsewhere, so you never walk back into the room you left. While **Action** is held (to fight), the stick gives the tank directions, as the attacks need them. The D-pad and the keys are always tank controls: up walks forward, left and right turn. To use the left stick as tank controls too, untick **Modern left stick** in **Controls**.
 
-**Vibration.** The controller vibrates a little when you are hit and at each of your shots (a weapon that fires several times in a row vibrates at each shot), and more when you die. To turn it off, untick **Controller vibration** in **Controls** (in the game with F1, or in the launcher's **Advanced options**).
+**Vibration.** The controller vibrates a little when you are hit and at each of your shots (a weapon that fires several times in a row vibrates at each shot), and more when you die. To turn it off, untick **Controller vibration** in **Controls** (in the game with F1, or in the launcher).
 
 The menus (launcher and F1) also work with the controller: left stick or D-pad to move, right stick to scroll, A to choose, B to go back. The mouse cursor hides while the controller is in use and comes back when the mouse moves.
 
@@ -323,24 +354,35 @@ The menus (launcher and F1) also work with the controller: left stick or D-pad t
 
 ## Options
 
-The launcher's **Advanced options** and the in-game **F1** window share the same settings, saved in `aitd_remaster.cfg`:
+The launcher (its **Options**, **Controls** and **Audio** cards) and the in-game **F1** window share the same settings, saved in `aitd_remaster.cfg`:
 
 | Option | What it does |
 | --- | --- |
 | Frames per second, VSync | Smoothness; the game speed never depends on them |
-| Aspect ratio, resolution, fullscreen | How the 4:3 scene is shown |
+| Aspect ratio, resolution, fullscreen | How the 4:3 scene is shown; **16:9 (zoomed)** and **16:10 (zoomed)** are the [widescreen view](#widescreen-view) |
+| Graphics engine | How the picture is drawn: Direct3D 11 or Vulkan on Windows, Vulkan or OpenGL ES on Android (Linux and macOS have one). Applies the next time the game starts; try the other one if the picture looks wrong |
 | Integer scaling | Every pixel of the game the same size, with black borders around (like pixel-perfect scaling in DOSBox): **Size**: Automatic, the largest that fits, or a size of your choice; **3D resolution**: how sharp the 3D models are, down to the original 320 × 200. Off by default; while it is on, Resolution is not used |
 | Edge smoothing | FXAA on the 3D models |
 | Bloom | A soft glow from the bright parts of the painted backgrounds |
 | Film grain | A light grain over the picture |
 | Scanlines | Thin dark lines over the picture, like an old CRT screen; under it, their intensity from 1 (soft) to 4 (strong) |
 | SSAO | Soft shadows where surfaces meet |
-| Smooth animations | Poses blended between the original key frames |
-| Enhanced text | The game's letters redrawn sharp at screen resolution |
+| Enhanced text | A new smooth font in every text, with each game's own capitals |
 | Custom backgrounds | Uses your pictures instead of the originals |
+| Improved backgrounds (Alone 1 and Jack) | Downloads the improved backgrounds and masks of *Alone in the Dark* and *Jack in the Dark* (one file, about 130 MB) and switches on Custom backgrounds; **Remove** deletes them |
+| Improved backgrounds (Alone 2) | The same for *Alone in the Dark 2* (one file, about 234 MB), on its page of the launcher |
 | Audio | Music volume, voices and effects volume, music type (CD or AdLib, in *Alone in the Dark* 1 and 2), narrator |
 | Controls | The inputs of every action, modern left stick, controller vibration |
 | Cheats (F1 only) | **Enable cheats** turns them on or off; **Infinite life**: damage never kills you, the game's traps (deadly falls, scripted deaths) still do |
+
+### Widescreen view
+
+In every game, **Aspect ratio** has two widescreen choices, for a 16:9 screen:
+
+- **16:9 (zoomed)**: the 4:3 scene is enlarged to the whole width of the screen. Part of it is out of the screen above and below, and the view follows the character gently up and down (it jumps at once when the camera changes); in a scene, it also keeps on screen whoever moves with the character, when they fit.
+- **16:10 (zoomed)**: enlarges a little less, so more of the scene is seen, with narrow strips at the sides.
+
+**Look up / Look down** (right stick, or Page Up / Page Down) move the view to the top or the bottom of the scene without moving the character, and it comes back when released. Menus, the inventory, books and pictures are shown whole in 4:3, with a still, blurred picture of the game at the sides, and messages are always fully on screen. The resolution list offers 16:9 sizes (1280×720 to 3840×2160).
 
 ## Folders
 
@@ -359,10 +401,10 @@ UserData/
 │   ├── Voices/            other narrators, one folder each (see Narrators)
 │   └── GAME/              the game itself, if you keep it here (see Getting started)
 ├── JACK/                  Jack in the Dark (same layout, without GAME: it is in AITD1's)
-├── AITD2/                 Alone in the Dark 2 (same layout, without Voices: its
-│                          narrator's recordings go in the folder itself, see Narrators;
-│                          with its own GAME)
-└── AITD3/                 Alone in the Dark 3 (as AITD2, with its own GAME), and
+├── AITD2/                 Alone in the Dark 2 (same layout, with its own GAME; Voices
+│                          holds whole narrators of another CD, and page recordings
+│                          go in the folder itself, see Narrators)
+└── AITD3/                 Alone in the Dark 3 (as AITD2 without Voices, with its own GAME), and
     └── Languages/         other languages, one folder each (see
                            Other languages in Alone in the Dark 3)
 ```
@@ -372,6 +414,10 @@ UserData/
 What you can put in these folders to change the games (backgrounds, masks, sequences, music, narrators) is explained in the **[modding guide](MODDING.md)**.
 
 ## Custom backgrounds
+
+**Improved backgrounds in one click** (*Alone in the Dark* and *Jack in the Dark*): in the launcher, **Options** → **Improved backgrounds (Alone 1 and Jack)** → **Download**. The backgrounds and masks come in one file (`nayo_AITD1V2.texture`, about 130 MB) that goes to `UserData`, and **Custom backgrounds** is switched on. It works on Android too. **Remove** deletes it. *Alone in the Dark 2* and *3* have their own on their page of the launcher: **Improved backgrounds (Alone 2)** (`nayo_AITD2V2.texture`, about 234 MB) and **Improved backgrounds (Alone 3)** (`nayo_AITD3V2.texture`, about 293 MB). Packs like this one are explained in the [modding guide](MODDING.md#packs-one-file-instead-of-folders).
+
+**A word about them.** I made these backgrounds with a lot of care, but I am not an expert at making textures. I never wanted my version to be the definitive one: the idea has always been to show what can be achieved, and to give anyone the tools to do it through modding. The same goes for the voices: the game accepts other narrators and other languages, so anyone can dub these games however they like. Doing it better is now up to those who really know that work. Everything you need is in the [modding guide](MODDING.md), and if you make something, I would love to see it.
 
 **HD packs.** HD backgrounds ready to use, for each game:
 
@@ -410,7 +456,7 @@ The voices are not included with this project: you need your own CD.
 
 1. Open `UserData\AITD1\Voices` (next to `Launcher.exe`; the launcher creates it the first time it opens).
 2. Put the narrator's folder there: `French` with the French CD's voices (above), or the folder of a dubbing (below), e.g. `UserData\AITD1\Voices\Spanish (fan dub)\000000.wav`...
-3. In the launcher: **Advanced options** → **Audio** → **Narrator**, and choose it. In the game it is the same: **F1** → **Audio** → **Narrator**; the next page you read uses it.
+3. In the launcher: **Audio** → **Narrator**, and choose it. In the game it is the same: **F1** → **Audio** → **Narrator**; the next page you read uses it.
 4. To go back to the original narrator, choose **English** in the same list.
 
 The list only shows the folders where voices were found: if yours is missing, check that it has the file `000000` (see below) or a CD image with an `INDARK` folder.
@@ -424,6 +470,7 @@ The list only shows the folders where voices were found: if yours is missing, ch
 | **A page** | its pieces play in order until the first missing one, so **one file per page is enough**: `BBSS00` |
 | **Required** | `000000` (book 0, page 0): without it the folder is not listed |
 | **Missing pages** | a page without a file is read by the English narrator; a page never mixes narrators |
+| **One file** | the same files can go in a single `<narrator>.voice` file in `Voices`, without compression (a narrator pack: see [MODDING.md](MODDING.md#narrator-packs-voice)) |
 
 To know which text a page is, read the books in the game with the English narrator: each page you see is one file (`tatou.log` names each one, e.g. `Voice of book 1 page 2`). The pages of a book are the same in every text language. **The empty page.** The 5th page of *Story of a Louisiana Plantation* (book `10`, page `04`) has no text in any language: nothing is read there. In a dubbing, simply leave out `100400` and number the other pages as the English narrator does (`100500` is the 6th page). The French CD numbers them differently (it has no number for the empty page, so its `100400` is the 6th page); the game recognises that numbering too, so a dubbing made that way also works.
 
@@ -431,7 +478,9 @@ Please share only recordings you made yourself, never the voices of the game or 
 
 ### Alone in the Dark 2
 
-In *Alone in the Dark 2* the narrator (in English, with any text language) reads the books and letters from the CD's audio tracks, as the CD version did: each page plays one track for a set number of seconds, and the music stops while the narrator reads. With the GOG or Steam edition this works by itself: the tracks are read from `GAME.GOG`. The **Narrator** list of the Audio window is for *Alone in the Dark* only.
+In *Alone in the Dark 2* the narrator (in English, with any text language) reads the books and letters from the CD's audio tracks, as the CD version did: each page plays one track for a set number of seconds, and the music stops while the narrator reads. With the GOG or Steam edition this works by itself: the tracks are read from `GAME.GOG`.
+
+**Another narrator.** A whole narrator of another CD of *Alone in the Dark 2* (for example the French CD, if you own it) goes in its own folder of **`UserData\AITD2\Voices`**, or in one `<narrator>.voice` file there. It appears in the **Narrator** list of the **Audio** window when *Alone in the Dark 2* is chosen (it has its own choice, apart from *Alone in the Dark*'s), and the books, letters and the characters' voices then speak in it, with any text language. What goes in it is explained in the [modding guide](MODDING.md#narrator).
 
 **Your own dubbing.** Put your recordings in **`UserData\AITD2`** (next to `Launcher.exe`), one file per page, named after the CD track they replace: `22.ogg`, `43.wav`... (`.ogg`, `.wav` or `.mp3`). A file there is played instead of the CD's track; a page without a file keeps the original voice. Nothing in the game folder is changed.
 
@@ -626,9 +675,11 @@ This project exists thanks to the people who came before it. Re-Haunted brought 
 
 - **FITD (Free in the Dark)**: the reverse-engineered engine, by yaz0r and contributors: <https://github.com/yaz0r/FITD>
 - **Alone in the Dark: Re-Haunted**: the remaster this fork comes from, by Spacefarer Retro Remasters (Jake Jackson): <https://github.com/spacefarergames/AloneInTheDarkReHaunted>
+- **The covers** of the launcher, the logo at the top of this page and the Steam artwork: by urbangangsta101, used with permission (see [Adding the games to Steam](#adding-the-games-to-steam-and-the-steam-deck)).
 - **Alone in the Dark** and **Jack in the Dark** were created by Infogrames. This project contains none of their data and is not affiliated with their rights holders.
 - Libraries: [bgfx](https://github.com/bkaradzic/bgfx), [SDL3](https://github.com/libsdl-org/SDL), [SoLoud](https://github.com/jarikomppa/soloud), [Dear ImGui](https://github.com/ocornut/imgui), [zlib](https://zlib.net), and the OPL2 (AdLib sound chip) emulator from MAME, which plays Jack in the Dark's music: it was written for that chip, which modern PCs no longer have.
-- **Gelasio**, the menus' font where the system has no Georgia (Linux), by Eben Sorkin and the Gelasio Project Authors, under the SIL Open Font License 1.1 (`Gelasio-OFL.txt` next to the programs): <https://github.com/SorkinType/Gelasio>
+- **Inter**, the menus' font (launcher and F1), by Rasmus Andersson and the Inter Project Authors, under the SIL Open Font License 1.1 (`Inter-OFL.txt` next to the programs): <https://github.com/rsms/inter>
+- **Gelasio**, also compiled into the programs, by Eben Sorkin and the Gelasio Project Authors, under the SIL Open Font License 1.1 (`Gelasio-OFL.txt` next to the programs): <https://github.com/SorkinType/Gelasio>
 
 ## License
 

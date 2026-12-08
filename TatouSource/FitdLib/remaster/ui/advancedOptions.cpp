@@ -9,9 +9,11 @@
 #include "common.h"
 #include "advancedOptions.h"
 #include "advancedOptionsText.h"
+#include "rendererChoice.h"
 #include "settings.h"
 #include "consoleLog.h"
 #include "bgfxGlue.h"
+#include "controllerHint.h"
 #include "customBackgrounds.h"
 #include "debugCheats.h"
 #include "controls.h"
@@ -22,6 +24,9 @@
 #include "menuFonts.h"
 #include "ui/menuGamepad.h"
 #include "bgfxGlue.h"
+#include "returnToLauncher.h"
+#include "translation.h"
+#include "touchControls.h"
 
 #include <imgui.h>
 #include <atomic>
@@ -76,6 +81,16 @@ static std::vector<std::string> s_narrators;   // looked for when the audio wind
 static bool s_cheatsOpen = false;
 static bool s_cheatsJustOpened = false;
 
+// "Return to the launcher" asks first (BUGS.md C94): shown instead of the
+// options, like Cheats
+static bool s_leaveOpen = false;
+static bool s_leaveJustOpened = false;
+
+// Editing the on-screen controls (touchControls.h, BUGS.md C101): opened from
+// the Controls window on a phone; the controls show over the paused game and
+// a small panel at the bottom changes their size and opacity
+static bool s_touchEditOpen = false;
+
 static void openControlsWindow()
 {
     s_controlBindings.assign(kGameActionCount, {});
@@ -85,13 +100,22 @@ static void openControlsWindow()
     s_controls.justOpened = true;
 }
 
-// The launcher's colors (Shared/ui/menuBase.h); the panel lets the game show through a little
-static const ImVec4 kPanel = menu::color(menu::kPanel, 0.97f);
-static const ImVec4 kGold = menu::color(menu::kGold);
-static const ImVec4 kGoldLight = menu::color(menu::kGoldLight);
-static const ImVec4 kText = menu::color(menu::kText);
-static const ImVec4 kTextDisabled = menu::color(menu::kTextDisabled);
-static const ImVec4 kButtonDark = menu::color(menu::kButtonDark);
+// The launcher's colors (Shared/ui/menuBase.h), read again before every
+// drawing (menuColours); the panel lets the game show through a little
+static ImVec4 kPanel, kGold, kGoldLight, kText, kTextDisabled, kButtonDark;
+
+// The menu's palette: the colour of the game being played (green for AITD1
+// and Jack, blue for AITD2, orange for AITD3), as in the launcher
+static void menuColours()
+{
+    menu::setGamePalette(g_gameId == AITD2 ? 1 : g_gameId == AITD3 ? 2 : 0);
+    kPanel = menu::color(menu::kPanel, 0.97f);
+    kGold = menu::color(menu::kGold);
+    kGoldLight = menu::color(menu::kGoldLight);
+    kText = menu::color(menu::kText);
+    kTextDisabled = menu::color(menu::kTextDisabled);
+    kButtonDark = menu::color(menu::kButtonDark);
+}
 static const ImVec4 kButtonHover = menu::color(menu::kButtonHover);
 static const ImVec4 kHeader = menu::color(menu::kHeader);
 
@@ -100,9 +124,11 @@ static const ImVec4 kHeader = menu::color(menu::kHeader);
 static const ImVec2 kDesignLandscape(1200.0f, 900.0f);
 static const ImVec2 kDesignPortrait(560.0f, 900.0f);
 
-// Texts in the language of the game (launcher order: EN, ES, FR, IT, DE)
+// Texts in the language of the game (launcher order: EN, ES, FR, IT, DE, RU)
 static int textLanguage()
 {
+    // Russian: a built-in translation or Alone 3's Russian CD (core/translation.h)
+    if (isRussianTranslation()) return 5;
     if (languageNameString == "ESPAGNOL") return 1;
     if (languageNameString == "FRANCAIS") return 2;
     if (languageNameString == "ITALIANO") return 3;
@@ -153,7 +179,7 @@ static void scanlineLevelSlider(float width, bool enabled, int& level)
 
 static void resolutionLabel(int resolution, char* label, size_t size)
 {
-    advancedResolutionLabel(resolution, textLanguage(), label, size);
+    advancedResolutionLabel(resolution, textLanguage(), label, size, g_settings.graphics.aspect);
 }
 
 // Disabled with integer scaling, which does not use it (integerResolutionCombo)
@@ -169,13 +195,16 @@ static void resolutionCombo(float width, int& resolution, bool disabled)
     ImGui::SetNextItemWidth(-1.0f);
     if (ImGui::BeginCombo("##resolution", current))
     {
-        for (int i = 0; i < kAdvancedResolutionCount; i++)
+        // Zoomed aspect ratios: wide sizes (advancedResolutionList)
+        int count = 0;
+        const int* list = advancedResolutionList(g_settings.graphics.aspect, &count);
+        for (int i = 0; i < count; i++)
         {
             char label[64];
-            resolutionLabel(kAdvancedResolutions[i], label, sizeof(label));
-            if (ImGui::Selectable(label, resolution == kAdvancedResolutions[i]))
+            resolutionLabel(list[i], label, sizeof(label));
+            if (ImGui::Selectable(label, resolution == list[i]))
             {
-                resolution = kAdvancedResolutions[i];
+                resolution = list[i];
                 printf(CFG_TAG "Advanced option (F1): resolution=%d\n", resolution);
             }
         }
@@ -306,6 +335,43 @@ static void antialiasingCombo(float width, int& value)
     menu::helpWhenFocused(text(AdvancedText::AntialiasingHelp));
 }
 
+// The graphics engine (graphics.renderer; Shared/rendererChoice.h): chosen
+// here, the game uses it the next time it opens, as the note says while the
+// choice is not the one it started with (BUGS.md C78)
+static const char* rendererLabel(int index)
+{
+    return renderer::kChoices[index].name;
+}
+
+static void rendererCombo(float width)
+{
+    if (!renderer::canChoose())
+        return;
+    static const std::string s_startedWith = g_settings.graphics.rendererBackend;
+    char* value = g_settings.graphics.rendererBackend;
+    const int current = renderer::choiceIndex(value);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(text(AdvancedText::Renderer));
+    helpMarker(text(AdvancedText::RendererHelp));
+    comboColumn(width * 0.4f);
+    ImGui::SetNextItemWidth(-1.0f);
+    if (ImGui::BeginCombo("##renderer", rendererLabel(current)))
+    {
+        for (int i = 0; i < renderer::kChoiceCount; i++)
+        {
+            if (ImGui::Selectable(rendererLabel(i), current == i))
+            {
+                snprintf(value, sizeof(g_settings.graphics.rendererBackend), "%s", renderer::kChoices[i].id);
+                printf(CFG_TAG "Advanced option (F1): renderer=%s (from the next start)\n", value);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    menu::helpWhenFocused(text(AdvancedText::RendererHelp));
+    if (renderer::choiceIndex(s_startedWith.c_str()) != renderer::choiceIndex(value))
+        ImGui::TextColored(kGoldLight, "%s", text(AdvancedText::RendererRestart));
+}
+
 // The cheats window: "Enable cheats" and, under it, each cheat (greyed out
 // while cheats are off)
 static void drawCheatsWindow(float scale)
@@ -329,7 +395,6 @@ static void drawCheatsWindow(float scale)
 
         if (ImGui::Checkbox(text(AdvancedText::CheatsEnabled), &g_settings.cheats.enabled))
             printf(CFG_TAG "Cheats (F1): %s\n", g_settings.cheats.enabled ? "enabled" : "disabled");
-        menu::helpWhenFocused(text(AdvancedText::CheatsEnabledHelp));
         helpMarker(text(AdvancedText::CheatsEnabledHelp));
         ImGui::Spacing();
 
@@ -337,8 +402,14 @@ static void drawCheatsWindow(float scale)
         ImGui::Indent();
         if (ImGui::Checkbox(text(AdvancedText::InfiniteLife), &g_settings.cheats.infiniteLife))
             printf(CFG_TAG "Cheats (F1): infiniteLife=%s\n", g_settings.cheats.infiniteLife ? "true" : "false");
-        menu::helpWhenFocused(text(AdvancedText::InfiniteLifeHelp));
         helpMarker(text(AdvancedText::InfiniteLifeHelp));
+        // Jack has no weapon
+        if (g_gameId != JACK)
+        {
+            if (ImGui::Checkbox(text(AdvancedText::InfiniteAmmo), &g_settings.cheats.infiniteAmmo))
+                printf(CFG_TAG "Cheats (F1): infiniteAmmo=%s\n", g_settings.cheats.infiniteAmmo ? "true" : "false");
+            helpMarker(text(AdvancedText::InfiniteAmmoHelp));
+        }
         ImGui::Unindent();
         ImGui::EndDisabled();
 
@@ -347,6 +418,100 @@ static void drawCheatsWindow(float scale)
         if (ImGui::Button(text(AdvancedText::Close), ImVec2(-1.0f, 0.0f))
             || (!ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
             s_cheatsOpen = false;
+    }
+    ImGui::End();
+}
+
+// Back from editing the on-screen controls to the Controls window
+static void closeTouchEdit()
+{
+    touchControlsEndEdit();
+    s_touchEditOpen = false;
+    printf(CFG_TAG "Touch controls: edited (opacity %d %%)\n", g_settings.touch.opacity);
+    openControlsWindow();
+}
+
+// The panel of the on-screen controls' editing (the controls are dragged on
+// the screen itself). It hides while a finger drags a control and sits at the
+// bottom of the screen, or at the top when the picked control is in the lower
+// half, so it never covers where a control can go (issue #18, BUGS.md C102)
+static void drawTouchEditWindow(float scale)
+{
+    if (!s_touchEditOpen || touchControlsDragging())
+        return;
+    ImGuiIO& io = ImGui::GetIO();
+    const float width = (std::min)(620.0f * scale, io.DisplaySize.x * 0.9f);
+    const bool atTop = touchControlsSelectedHeight() > 0.5f;
+    const float margin = 8.0f * scale;
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, atTop ? margin : io.DisplaySize.y - margin),
+        ImGuiCond_Always, ImVec2(0.5f, atTop ? 0.0f : 1.0f));
+    ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
+    if (ImGui::Begin("##touchEditWindow", nullptr, menu::kPanelFlags))
+    {
+        ImGui::TextWrapped("%s", text(AdvancedText::TouchEditHint));
+        const float labelWidth = ImGui::GetContentRegionAvail().x * 0.38f;
+        const int selected = touchControlsSelected();
+        if (selected >= 0)
+        {
+            ImGui::TextColored(kGoldLight, "%s: %s", text(AdvancedText::TouchSize), touchGroupName(selected));
+            ImGui::SameLine(labelWidth);
+            ImGui::SetNextItemWidth(-1.0f);
+            ImGui::SliderInt("##touchSize", &g_settings.touch.place[selected].size, 50, 200, "%d %%");
+        }
+        else
+            ImGui::TextDisabled("%s", text(AdvancedText::TouchPickOne));
+        ImGui::TextUnformatted(text(AdvancedText::TouchOpacity));
+        ImGui::SameLine(labelWidth);
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::SliderInt("##touchOpacity", &g_settings.touch.opacity, 25, 200, "%d %%");
+        ImGui::Spacing();
+        const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
+        if (ImGui::Button(text(AdvancedText::TouchRestore), ImVec2(half, 0.0f)))
+        {
+            resetTouchLayout();
+            printf(CFG_TAG "Touch controls: original layout restored\n");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(text(AdvancedText::TouchDone), ImVec2(half, 0.0f))
+            || (!ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
+            closeTouchEdit();
+    }
+    ImGui::End();
+}
+
+// "Return to the launcher": what happens, then the choice
+static void drawLeaveWindow(float scale)
+{
+    if (!s_leaveOpen)
+        return;
+    ImGuiIO& io = ImGui::GetIO();
+    const float width = (std::min)(460.0f * scale, io.DisplaySize.x * 0.94f);
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
+    if (s_leaveJustOpened)
+        ImGui::SetNextWindowFocus();
+    s_leaveJustOpened = false;
+    if (ImGui::Begin("##leaveWindow", nullptr, menu::kPanelFlags))
+    {
+        ImGui::PushFont(menuFonts().header);
+        ImGui::TextColored(kGoldLight, "%s", text(AdvancedText::ReturnToLauncher));
+        ImGui::PopFont();
+        ImGui::Separator();
+        ImGui::Spacing();
+        ImGui::TextWrapped("%s", text(AdvancedText::ReturnToLauncherWarning));
+        ImGui::Spacing();
+        ImGui::Separator();
+        const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
+        if (ImGui::Button(text(AdvancedText::ReturnToLauncher), ImVec2(half, 0.0f)))
+        {
+            printf(CFG_TAG "F1: return to the launcher\n");
+            saveSettings();
+            requestReturnToLauncher();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(text(AdvancedText::ReturnToLauncherCancel), ImVec2(half, 0.0f))
+            || (!ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
+            s_leaveOpen = false;
     }
     ImGui::End();
 }
@@ -367,12 +532,16 @@ void advancedOptionsDraw()
     s_capturing.store(capturing, std::memory_order_release);
     if (s_back.released(advancedOptionsIsOpen() && !capturing))
     {
-        if (s_controls.open)
+        if (s_touchEditOpen)
+            closeTouchEdit();
+        else if (s_controls.open)
             s_controls.open = false;
         else if (s_audio.open)
             s_audio.open = false;
         else if (s_cheatsOpen)
             s_cheatsOpen = false;
+        else if (s_leaveOpen)
+            s_leaveOpen = false;
         else
             advancedOptionsClose();
     }
@@ -391,6 +560,12 @@ void advancedOptionsDraw()
                 textLanguage(), nullptr, false);
             s_audio.open = false;
             s_cheatsOpen = false;
+            s_leaveOpen = false;
+            if (s_touchEditOpen)
+            {
+                touchControlsEndEdit();
+                s_touchEditOpen = false;
+            }
             saveSettings();
         }
         return;
@@ -410,20 +585,27 @@ void advancedOptionsDraw()
     const float scale = metrics.scale;
     const float fontScale = scale / menuFontsScale();
     const float width = (std::min)(470.0f * scale, io.DisplaySize.x * 0.94f);
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(width, 0.0f));
-    ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0.0f), ImVec2(width, io.DisplaySize.y * 0.94f));
 
     // The fonts are made large (menuFonts.cpp) and drawn at this scale; the
     // global font scale also reaches the lists and help popups (windows of
     // their own)
     const ImGuiStyle gameStyle = ImGui::GetStyle();
     const float gameFontScale = io.FontGlobalScale;
+    menuColours();
     menu::applyStyle(metrics, 0.97f);
     io.FontGlobalScale = fontScale;
     ImGui::PushFont(menuFonts().text);
 
-    const bool controlsOpen = s_controls.open || s_audio.open || s_cheatsOpen;   // shown instead of the options
+    const bool controlsOpen = s_controls.open || s_audio.open || s_cheatsOpen || s_leaveOpen || s_touchEditOpen;   // shown instead of the options
+    // The options window's size, only when it is drawn: set while another
+    // window was shown instead, it stuck to that one (Controls came out as
+    // narrow as the options, its drawing tiny and its texts cut)
+    if (!controlsOpen)
+    {
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(width, 0.0f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0.0f), ImVec2(width, io.DisplaySize.y * 0.94f));
+    }
     if (!controlsOpen && ImGui::Begin("##advancedOptions", nullptr, menu::kPanelFlags))
     {
         ImGui::PushFont(menuFonts().header);
@@ -466,9 +648,10 @@ void advancedOptionsDraw()
         optionCheckbox(AdvancedText::VSync, AdvancedText::VSyncHelp, &g_settings.graphics.vsync, "vsync");
 
         // Aspect ratio (live: the scene rectangle follows it, bgfxGlue.cpp)
-        static const AdvancedText kAspects[] = { AdvancedText::Aspect4x3, AdvancedText::Aspect16x10, AdvancedText::AspectStretched };
+        static const AdvancedText kAspects[] = { AdvancedText::Aspect4x3, AdvancedText::Aspect16x10, AdvancedText::AspectStretched,
+                                                 AdvancedText::Aspect16x9Wide, AdvancedText::Aspect16x10Wide };
         int& aspect = g_settings.graphics.aspect;
-        if (aspect < 0 || aspect > 2)
+        if (aspect < 0 || aspect > 4)
             aspect = 0;
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(text(AdvancedText::AspectRatio));
@@ -477,7 +660,7 @@ void advancedOptionsDraw()
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::BeginCombo("##aspect", text(kAspects[aspect])))
         {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 5; i++)
             {
                 // Stretched only in fullscreen
                 const ImGuiSelectableFlags flags = (i == 2 && !gIsFullscreen) ? ImGuiSelectableFlags_Disabled : 0;
@@ -494,7 +677,9 @@ void advancedOptionsDraw()
         // Resolution of the scene image (live: bgfxGlue.cpp resizes it)
         resolutionCombo(width, g_settings.graphics.resolution, g_settings.graphics.integerScale != 0);
 
-        // Fullscreen: the window thread switches it (g_pendingFullscreenToggle)
+        // Fullscreen: the window thread switches it (g_pendingFullscreenToggle);
+        // not on Android, always fullscreen (BUGS.md C90)
+#ifndef __ANDROID__
         bool fullscreen = gIsFullscreen;
         if (ImGui::Checkbox(text(AdvancedText::Fullscreen), &fullscreen))
         {
@@ -502,15 +687,21 @@ void advancedOptionsDraw()
             printf(CFG_TAG "Advanced option (F1): fullscreen=%s\n", fullscreen ? "true" : "false");
         }
         helpMarker(text(AdvancedText::FullscreenHelp));
+#endif
+
+        rendererCombo(width);
 
         // Integer scaling: its size and the 3D resolution that fits it
         ImGui::Spacing();
         ImGui::TextColored(kGold, "%s", text(AdvancedText::IntegerScale));
         ImGui::Separator();
+        // Not with the zoomed aspect ratios: part of the scene is out of the screen
+        ImGui::BeginDisabled(aspectIsZoomed(g_settings.graphics.aspect));
         integerScaleCombo(width, g_settings.graphics.integerScale, g_settings.graphics.aspect);
         integerResolutionCombo(width, g_settings.graphics.integerResolution, g_settings.graphics.integerScale, g_settings.graphics.aspect);
+        ImGui::EndDisabled();
 
-        // Screen effects and animation smoothing
+        // Screen effects
         ImGui::Spacing();
         ImGui::TextColored(kGold, "%s", text(AdvancedText::Effects));
         ImGui::Separator();
@@ -524,8 +715,6 @@ void advancedOptionsDraw()
         optionCheckbox(AdvancedText::Ssao, AdvancedText::SsaoHelp,
             &g_settings.postProcessing.enableSSAO, "ssao");
         antialiasingCombo(width, g_settings.postProcessing.antialiasing);
-        optionCheckbox(AdvancedText::AnimationSmoothing, AdvancedText::AnimationSmoothingHelp,
-            &g_settings.animation.enablePoseSmoothing, "animationSmoothing");
         optionCheckbox(AdvancedText::EnhancedText, AdvancedText::EnhancedTextHelp,
             &g_settings.graphics.enhancedText, "enhancedText");
         optionCheckbox(AdvancedText::CustomBackgrounds, AdvancedText::CustomBackgroundsHelp,
@@ -602,6 +791,12 @@ void advancedOptionsDraw()
         {
             advancedOptionsClose();
         }
+        // Started by the launcher: back to it (BUGS.md C94), after a question
+        if (startedByLauncher() && ImGui::Button(text(AdvancedText::ReturnToLauncher), ImVec2(-1.0f, buttonH)))
+        {
+            s_leaveOpen = true;
+            s_leaveJustOpened = true;
+        }
         menu::dragScroll();
     }
     if (!controlsOpen)
@@ -612,6 +807,8 @@ void advancedOptionsDraw()
     controlsStyle.fontScale = 1.0f;   // the global font scale already applies
     controlsStyle.titleColor = kGoldLight;
     controlsStyle.titleFont = menuFonts().header;
+    controllerDrawingTexture(&controlsStyle.padPicture, &controlsStyle.padPictureAspect);
+    controlsStyle.offerTouchEdit = true;   // the button exists only on Android
     SDL_Gamepad* gamepad = g_controllerState.connected ? g_controllerState.gamepad : nullptr;
     if (drawControlsWindow(s_controls, s_controlBindings, controlsAnalog().modernStick, controlsAnalog().vibration,
         textLanguage(), gamepad, false, controlsStyle))
@@ -624,19 +821,30 @@ void advancedOptionsDraw()
             printf(CFG_TAG "Controls: %s = %s\n", gameActionId((GameAction)a), bindingsToText(s_controlBindings[a]).c_str());
         }
     }
-    std::string voices = g_settings.audio.voices;
+    if (s_controls.touchEditRequested)
+    {
+        s_controls.touchEditRequested = false;
+        s_touchEditOpen = true;
+        touchControlsStartEdit();
+    }
+    // Each game its own narrator: Alone 2 has its own voices (Shared/narrators.h)
+    char* narrator = g_gameId == AITD2 ? g_settings.audio.voicesAitd2 : g_settings.audio.voices;
+    const size_t narratorSize = g_gameId == AITD2 ? sizeof(g_settings.audio.voicesAitd2) : sizeof(g_settings.audio.voices);
+    std::string voices = narrator;
     // CD or AdLib music: only the games that have both (core/music.cpp)
     const bool bothMusics = g_gameId == AITD1 || g_gameId == AITD2;
     const bool adlibBefore = g_settings.audio.adlibMusic;
     if (drawAudioWindow(s_audio, g_settings.audio.musicVolume, g_settings.audio.soundVolume,
         bothMusics ? &g_settings.audio.adlibMusic : nullptr, voices, s_narrators, textLanguage(), false, controlsStyle))
     {
-        snprintf(g_settings.audio.voices, sizeof(g_settings.audio.voices), "%s", voices.c_str());
+        snprintf(narrator, narratorSize, "%s", voices.c_str());
         if (g_settings.audio.adlibMusic != adlibBefore)
             printf(CFG_TAG "Audio: %s music\n", g_settings.audio.adlibMusic ? "AdLib" : "CD");
     }
 
     drawCheatsWindow(scale);
+    drawLeaveWindow(scale);
+    drawTouchEditWindow(scale);
 
     io.FontGlobalScale = gameFontScale;
     ImGui::PopFont();

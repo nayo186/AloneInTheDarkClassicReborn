@@ -27,6 +27,15 @@ struct GameLanguage
     std::string displayName;  // "Español"
 };
 
+// Resolution by default: 800 on Android (light enough for a phone with every
+// effect on, BUGS.md C86), automatic elsewhere; the game's default
+// (platform/settings.cpp) is the same
+#ifdef __ANDROID__
+static const int kDefaultResolution = 800;
+#else
+static const int kDefaultResolution = 0;
+#endif
+
 struct LauncherSettings
 {
     std::string uiLanguage = "en";
@@ -37,6 +46,7 @@ struct LauncherSettings
     int windowWidth = 0;           // the launcher window as it was left (0: not saved yet)
     int windowHeight = 0;
     bool windowMaximized = false;
+    int lastGame = 0;              // the game played last (0 AITD1 with Jack, 1 AITD2, 2 AITD3): the launcher opens on it
 
     // Read from / written to the data folder's aitd_remaster.cfg
     std::string gameLanguage;      // language PAK name, empty = first available
@@ -45,7 +55,7 @@ struct LauncherSettings
     int frameLimit = kDefaultFrameLimit;   // frames per second, 0 = no limit
     bool vsync = true;
     int aspect = 0;            // 0 = 4:3 (original), 1 = 16:10, 2 = stretched
-    int resolution = 0;        // scene image width (4:3), 0 = automatic
+    int resolution = kDefaultResolution;   // scene image width (4:3), 0 = automatic
     int integerScale = 0;      // every pixel the same size: 0 off, -1 automatic, N = 200 lines N times
     int integerResolution = 0; // 3D models with integer scaling: 0 the whole size, N = 320 x 200 N times
     bool fullscreen = false;
@@ -55,15 +65,16 @@ struct LauncherSettings
     bool bloom = false;
     bool ssao = false;
     int antialiasing = 0;      // 0 off, 1 FXAA
-    bool animationSmoothing = false;
     bool customBackgrounds = false;
     bool enhancedText = false;
+    std::string renderer = "auto";   // graphics.renderer: auto or one of Shared/rendererChoice.h
 
     // Volumes 0-100 (audio.musicVolume, audio.soundVolume); like the controls,
     // not part of the default settings button
     int musicVolume = kDefaultAudioVolume;
     int soundVolume = kDefaultAudioVolume;
     std::string voices;   // narrator (audio.voices): a folder of Voices, empty = the game's (English)
+    std::string voicesAitd2;   // the same for Alone in the Dark 2 (audio.voicesAitd2)
     bool adlibMusic = false;   // audio.music: AdLib instead of the CD tracks (AITD1 and AITD2)
 
     // Game controls ("controls.<action>" lines; not part of the default
@@ -81,28 +92,34 @@ struct LauncherSettings
     static const int kDefaultFrameLimit = 60;
     bool isDefault() const
     {
-        return frameLimit == kDefaultFrameLimit && vsync && aspect == 0 && resolution == 0 && integerScale == 0 && integerResolution == 0 && !fullscreen &&
-            !filmGrain && !scanlines && scanlineLevel == 2 && !bloom && !ssao && antialiasing == 0 && !animationSmoothing && !customBackgrounds &&
-            !enhancedText;
+        return frameLimit == kDefaultFrameLimit && vsync && aspect == 0 && resolution == kDefaultResolution && integerScale == 0 && integerResolution == 0 && !fullscreen &&
+            !filmGrain && !scanlines && scanlineLevel == 2 && !bloom && !ssao && antialiasing == 0 && !customBackgrounds &&
+            !enhancedText && renderer == "auto";
     }
     void restoreDefaults()
     {
         frameLimit = kDefaultFrameLimit;
         vsync = true;
         aspect = 0;
-        resolution = 0;
+        resolution = kDefaultResolution;
         integerScale = 0;
         integerResolution = 0;
         fullscreen = false;
-        filmGrain = scanlines = bloom = ssao = animationSmoothing = customBackgrounds = false;
+        filmGrain = scanlines = bloom = ssao = customBackgrounds = false;
         enhancedText = false;
         antialiasing = 0;
         scanlineLevel = 2;
+        renderer = "auto";
     }
 };
 
 // Folder that contains Launcher.exe (and Tatou.exe), UTF-8, with trailing separator
 std::string launcherFolder();
+
+// Makes the launcher's folder the working one: a data folder written as a
+// relative path ("..\Alone in the Dark 1") is always read from there, also
+// when the game opens the launcher from inside a game folder (BUGS.md C98)
+void enterLauncherFolder();
 
 // Opens launcher.log next to Launcher.exe
 void logOpen();
@@ -144,9 +161,10 @@ std::string gameFilesCacheFile(int game);
 
 // True if Jack in the Dark is there too (PERE.PAK)
 bool hasJackData(const std::string& folder);
-// The narrators with voices in AITD1's working folder (Voices: in
-// UserData\AITD1, or in the copy itself in debug mode; Shared/narrators.h)
-std::vector<std::string> findAitd1Narrators(const std::string& folder);
+// The narrators with voices in the working folder of the game of that data
+// folder, AITD1 or AITD2 (Voices: in UserData\AITD1 or AITD2, or in the copy
+// itself in debug mode; Shared/narrators.h); none for the others
+std::vector<std::string> findGameNarrators(const std::string& folder);
 
 // Debug mode (launcher.cfg "debugMode = 1", only by hand): with a copy of the data, the game
 // writes inside the copy; otherwise everything goes to UserData next to the

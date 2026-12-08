@@ -17,6 +17,7 @@
 #include "platformHooks.h"
 #include "pak.h"
 #include "AITD1.h"
+#include "translation.h"
 
 #define STB_IMAGE_WRITE_STATIC
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -26,6 +27,7 @@
 #include "../ThirdParty/bgfx.cmake/bimg/3rdparty/stb/stb_image.h"
 
 #include "jobSystem.h"
+#include "texturePack.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -71,21 +73,88 @@ static std::string pictureBase(const char* pakName, int index, bool sequence)
     return name;
 }
 
+// The player's file of a picture or a mask: loose in its folder, or else in a
+// texture pack (texturePack.h), so a loose file can replace one of a pack
+struct CustomFile
+{
+    bool found = false;
+    fs::path path;                // the loose file
+    std::string packName;         // or the file in a pack ("AITD1/Backgrounds/CAMERA00_000.jpg")
+    fs::file_time_type time;      // of the loose file, or of the pack
+
+    // Tells the decoded pictures apart
+    std::string key() const { return path.empty() ? "pack:" + packName : path.string(); }
+    std::string extension() const { return path.empty() ? fs::u8path(packName).extension().string() : path.extension().string(); }
+    // For the log
+    std::string label() const { return path.empty() ? packName + " (texture pack)" : path.string(); }
+};
+
+static CustomFile findCustom(const std::string& folderName, const char* packFolder, const std::string& base,
+                             const char* const* extensions, int extensionCount)
+{
+    CustomFile file;
+    std::error_code error;
+    for (int i = 0; i < extensionCount; i++)
+    {
+        const fs::path path = fs::u8path(folderName + base + extensions[i]);
+        if (fs::exists(path, error))
+        {
+            file.found = true;
+            file.path = path;
+            file.time = fs::last_write_time(path, error);
+            return file;
+        }
+    }
+    for (int i = 0; i < extensionCount; i++)
+    {
+        const std::string name = std::string(texturePackGameFolder()) + "/" + packFolder + "/" + base + extensions[i];
+        if (texturePackHas(name, &file.time))
+        {
+            file.found = true;
+            file.packName = name;
+            return file;
+        }
+    }
+    return file;
+}
+
 // The player's file of that picture: PNG, or JPG (much lighter for large
 // pictures; the masks stay PNG, their edges must be exact). Upper-case
 // extensions count too (Linux tells them apart)
-static fs::path customFile(const std::string& base)
+static CustomFile customFile(const std::string& base)
 {
     static const char* const kExtensions[] = { ".png", ".jpg", ".jpeg", ".PNG", ".JPG", ".JPEG" };
-    const std::string start = folder(customPicturesFolder()) + base;
-    std::error_code error;
-    for (const char* extension : kExtensions)
-    {
-        const fs::path path = fs::u8path(start + extension);
-        if (fs::exists(path, error))
-            return path;
-    }
-    return fs::u8path(start + ".png");
+    return findCustom(folder(customPicturesFolder()), kPicturesFolder, base, kExtensions, 6);
+}
+
+// The player's picture for an entry of a PAK or a frame of a sequence; none
+// where a built-in translation draws its texts (core/translation.h): a
+// picture made for the original would hide them
+static CustomFile customPicture(const char* pakName, int index, bool sequence)
+{
+    if (isTranslatedPicture(pakName, index, sequence))
+        return CustomFile();
+    return customFile(pictureBase(pakName, index, sequence));
+}
+
+// The player's file of that mask ("CAMERA00_000_mask_0_1.png")
+static CustomFile customMaskFile(const std::string& name)
+{
+    static const char* const kNoExtension[] = { "" };
+    return findCustom(folder(customMasksFolder()), kMasksFolder, name, kNoExtension, 1);
+}
+
+// The pixels of the player's file (stbi's, freed with stbi_image_free), or
+// nullptr (stbi_failure_reason)
+static unsigned char* loadCustomPixels(const CustomFile& file, int* width, int* height, int components)
+{
+    int channels;
+    if (!file.path.empty())
+        return stbi_load(file.path.string().c_str(), width, height, &channels, components);
+    std::vector<unsigned char> data;
+    if (!texturePackRead(file.packName, data))
+        return nullptr;
+    return stbi_load_from_memory(data.data(), (int)data.size(), width, height, &channels, components);
 }
 
 // AITD1 full-screen pictures of ITD_RESS (AITD1.h): armadillo, letter, book,
@@ -98,6 +167,19 @@ static const int kAitd1Screens[] = { AITD1_TATOU_MCG, AITD1_LETTRE, AITD1_LIVRE,
 static int pictureOffset(int size)
 {
     return (size == 64000 + 770) ? 770 : 0;
+}
+
+// Case-insensitive compare of the first n characters (file names of masks)
+static int strncasecmp_portable(const char* a, const char* b, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+    {
+        const int ca = tolower((unsigned char)a[i]);
+        const int cb = tolower((unsigned char)b[i]);
+        if (ca != cb || ca == 0)
+            return ca - cb;
+    }
+    return 0;
 }
 
 // ---- One picture: the original and the player's replacement -----------------
@@ -119,11 +201,38 @@ struct Picture
     bool known() const { return index >= 0; }
 };
 
-// The camera background of the current camera, and the full-screen picture
-// shown last (it is used only while the screen still shows it)
+// The camera background of the current camera, and the last two full-screen
+// pictures: the game loads the next one while the last is still on screen
+// (the title, then the book of the credits), so the one used is the one the
+// screen shows (screenUploaded; BUGS.md C85)
 static Picture s_camera;
-static Picture s_screen;
-static bool s_screenOnScreen = false;
+static Picture s_screens[2];
+static int s_screenNewest = 0;   // the one loaded last
+static int s_screenShown = -1;   // the one on screen, -1 none
+
+// The screen as the game last sent it, and a count of the changes of the
+// screen and of the original pictures (keepGameTexture)
+static unsigned char s_screenCopy[320 * 200] = {};
+static unsigned s_screenVersion = 0;
+static unsigned s_originalVersion = 0;
+
+// The place of a full-screen picture: its own if it is one of the two, else
+// the older one
+static int screenSlot(const char* pakName, int index, bool sequence)
+{
+    for (int i = 0; i < 2; i++)
+        if (s_screens[i].index == index && s_screens[i].sequence == sequence && strcmp(s_screens[i].pakName, pakName) == 0)
+            return i;
+    return 1 - s_screenNewest;
+}
+
+// A full-screen picture was loaded into its place
+static void screenLoaded(int slot)
+{
+    s_screenNewest = slot;
+    if (s_screenShown == slot)
+        s_screenShown = -1;   // its pixels changed: the next upload decides
+}
 
 // ---- Pictures decoded in the background ------------------------------------------
 // Decoding an HD picture takes ~130 ms (2880x2160): done by the job threads,
@@ -133,7 +242,14 @@ static bool s_screenOnScreen = false;
 struct DecodedPicture
 {
     fs::file_time_type time;            // of the file decoded
-    unsigned char* pixels = nullptr;    // RGBA, stbi's (freed with it)
+    unsigned char* pixels = nullptr;    // RGBA (a mask: grey), stbi's (freed with it)
+    int components = 4;
+    // A mask keeps only the part with something on it (cropX, cropY: where it
+    // starts; fullWidth x fullHeight: the whole mask; width x height: the part)
+    int cropX = 0;
+    int cropY = 0;
+    int fullWidth = 0;
+    int fullHeight = 0;
     int width = 0;
     int height = 0;
     std::string error;                  // why it could not be read
@@ -149,47 +265,117 @@ static const size_t kMaxDecoded = 8;
 static std::map<std::string, std::shared_ptr<DecodedPicture>> s_decoded;
 static std::deque<std::string> s_decodedOrder;
 
-static void decodePicture(const std::string& path, DecodedPicture& decoded)
+static void decodePicture(const CustomFile& file, DecodedPicture& decoded)
 {
-    int width, height, channels;
-    unsigned char* pixels = stbi_load(path.c_str(), &width, &height, &channels, 4);
+    int width = 0, height = 0;
+    unsigned char* pixels = loadCustomPixels(file, &width, &height, decoded.components);
+    int fullWidth = width, fullHeight = height, cropX = 0, cropY = 0;
+    if (pixels && decoded.components == 1)
+    {
+        // A mask is black but for the shape of what covers the characters:
+        // only that part (and 2 pixels around, for its smoothed edge) goes to
+        // the graphics card and is drawn; a whole 2880x2160 mask is 6 MB, and
+        // a camera has up to about ten (BUGS.md C86)
+        int x0 = width, y0 = height, x1 = -1, y1 = -1;
+        for (int y = 0; y < height; y++)
+        {
+            const unsigned char* row = pixels + (size_t)y * width;
+            for (int x = 0; x < width; x++)
+            {
+                // Almost black is noise (enlarged masks): the shader only
+                // shows from about half grey, smoothed over a screen pixel
+                if (row[x] >= 32)
+                {
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
+                }
+            }
+        }
+        if (x1 < 0)
+        {
+            x0 = y0 = 0;   // nothing on it: one black pixel
+            x1 = y1 = 0;
+        }
+        else
+        {
+            x0 = (std::max)(0, x0 - 2);
+            y0 = (std::max)(0, y0 - 2);
+            x1 = (std::min)(width - 1, x1 + 2);
+            y1 = (std::min)(height - 1, y1 + 2);
+        }
+        const int cropWidth = x1 - x0 + 1;
+        const int cropHeight = y1 - y0 + 1;
+        if (cropWidth < width || cropHeight < height)
+        {
+            unsigned char* part = (unsigned char*)malloc((size_t)cropWidth * cropHeight);
+            if (part)
+            {
+                for (int y = 0; y < cropHeight; y++)
+                    memcpy(part + (size_t)y * cropWidth, pixels + (size_t)(y0 + y) * width + x0, (size_t)cropWidth);
+                stbi_image_free(pixels);
+                pixels = part;
+                cropX = x0;
+                cropY = y0;
+                width = cropWidth;
+                height = cropHeight;
+            }
+        }
+    }
     std::lock_guard<std::mutex> lock(decoded.mutex);
     decoded.pixels = pixels;
     decoded.width = width;
     decoded.height = height;
+    decoded.cropX = cropX;
+    decoded.cropY = cropY;
+    decoded.fullWidth = fullWidth;
+    decoded.fullHeight = fullHeight;
     if (!pixels)
         decoded.error = stbi_failure_reason() ? stbi_failure_reason() : "unknown";
     decoded.ready = true;
 }
 
-// The picture of that file, decoded or on its way (a changed file is decoded
-// again, so a picture saved while playing appears)
-static std::shared_ptr<DecodedPicture> requestDecode(const fs::path& path, fs::file_time_type time)
+// The masks of the current camera, decoded together when it is shown (a
+// camera holds up to about ten of 2880x2160: one after the other they kept
+// the game waiting about a second, BUGS.md C86); dropped with its masks
+static std::map<std::string, std::shared_ptr<DecodedPicture>> s_decodedMasks;
+
+// The picture of that file (components 1: a mask), decoded or on its way (a
+// changed file is decoded again, so a picture saved while playing appears)
+static std::shared_ptr<DecodedPicture> requestDecode(const CustomFile& file, int components = 4)
 {
-    const std::string key = path.string();
-    auto found = s_decoded.find(key);
-    if (found != s_decoded.end() && found->second->time == time)
+    const std::string key = file.key();
+    const fs::file_time_type time = file.time;
+    const bool mask = (components == 1);
+    auto& cache = mask ? s_decodedMasks : s_decoded;
+    auto found = cache.find(key);
+    if (found != cache.end() && found->second->time == time)
         return found->second;
 
     auto decoded = std::make_shared<DecodedPicture>();
     decoded->time = time;
-    if (found == s_decoded.end())
-        s_decodedOrder.push_back(key);
-    s_decoded[key] = decoded;
-    while (s_decodedOrder.size() > kMaxDecoded)
+    decoded->components = components;
+    if (!mask)
     {
-        s_decoded.erase(s_decodedOrder.front());   // a job still running keeps its own
-        s_decodedOrder.pop_front();
+        if (found == s_decoded.end())
+            s_decodedOrder.push_back(key);
+        while (s_decodedOrder.size() > kMaxDecoded)
+        {
+            s_decoded.erase(s_decodedOrder.front());   // a job still running keeps its own
+            s_decodedOrder.pop_front();
+        }
     }
+    cache[key] = decoded;
 
     if (!JobSystem::instance().isInitialized())
     {
-        decodePicture(key, *decoded);
+        decodePicture(file, *decoded);
         return decoded;
     }
     JobSystem::instance().scheduleJob(JobSystem::JobType::LOAD_HD_BACKGROUND, JobSystem::Priority::HIGH,
-        [key, decoded]() {
-            decodePicture(key, *decoded);
+        [file, decoded]() {
+            decodePicture(file, *decoded);
             decoded->done.notify_all();
         });
     return decoded;
@@ -199,6 +385,7 @@ static void dropDecoded()
 {
     s_decoded.clear();
     s_decodedOrder.clear();
+    s_decodedMasks.clear();
 }
 
 // Reads ahead the HD pictures of the other cameras of the current room
@@ -210,11 +397,9 @@ static void prefetchRoomCameras()
     snprintf(pakName, sizeof(pakName), "CAMERA%02d", g_currentFloor);
     for (const u16 camera : roomDataTable[currentRoom].cameraIdxTable)
     {
-        const fs::path path = customFile(pictureBase(pakName, camera, false));
-        std::error_code error;
-        const fs::file_time_type time = fs::last_write_time(path, error);
-        if (!error)
-            requestDecode(path, time);
+        const CustomFile file = customPicture(pakName, camera, false);
+        if (file.found)
+            requestDecode(file);
     }
 }
 
@@ -233,15 +418,14 @@ static void loadCustom(Picture& picture)
     if (!picture.known())
         return;
 
-    const fs::path path = customFile(pictureBase(picture.pakName, picture.index, picture.sequence));
-    std::error_code error;
-    if (!fs::exists(path, error))
+    const CustomFile file = customPicture(picture.pakName, picture.index, picture.sequence);
+    if (!file.found)
         return;
-    picture.customTime = fs::last_write_time(path, error);
+    picture.customTime = file.time;
 
     // Usually decoded already (prefetchRoomCameras); otherwise the game waits
     // here with the last image on screen (the window keeps answering)
-    const std::shared_ptr<DecodedPicture> decoded = requestDecode(path, picture.customTime);
+    const std::shared_ptr<DecodedPicture> decoded = requestDecode(file);
     const double waitStart = (double)bx::getHPCounter() / (double)bx::getHPFrequency();
     bool wasReady;
     {
@@ -252,7 +436,7 @@ static void loadCustom(Picture& picture)
     const int waitedMs = (int)(((double)bx::getHPCounter() / (double)bx::getHPFrequency() - waitStart) * 1000.0);
     if (!decoded->pixels)
     {
-        printf(MAIN_WARN "Custom background %s could not be read (%s)\n", path.string().c_str(), decoded->error.c_str());
+        printf(MAIN_WARN "Custom background %s could not be read (%s)\n", file.label().c_str(), decoded->error.c_str());
         return;
     }
     const int width = decoded->width;
@@ -260,7 +444,7 @@ static void loadCustom(Picture& picture)
     const float ratio = (float)width / (float)height;
     if (ratio < 4.0f / 3.0f - 0.01f)
     {
-        printf(MAIN_WARN "Custom background %s is narrower than 4:3 (%dx%d): not used\n", path.string().c_str(), width, height);
+        printf(MAIN_WARN "Custom background %s is narrower than 4:3 (%dx%d): not used\n", file.label().c_str(), width, height);
         return;
     }
     // Uploaded straight from the decoded pixels (no 24 MB copy): bgfx lets go
@@ -277,10 +461,10 @@ static void loadCustom(Picture& picture)
     picture.customOriginalShape = (ratio > 1.6f - 0.01f && ratio < 1.6f + 0.01f);
     if (wasReady)
         printf(MAIN_TAG "Custom background %s%s (%dx%d, decoded ahead)\n", pictureBase(picture.pakName, picture.index, picture.sequence).c_str(),
-            path.extension().string().c_str(), width, height);
+            file.extension().c_str(), width, height);
     else
         printf(MAIN_TAG "Custom background %s%s (%dx%d, waited %d ms)\n", pictureBase(picture.pakName, picture.index, picture.sequence).c_str(),
-            path.extension().string().c_str(), width, height, waitedMs);
+            file.extension().c_str(), width, height, waitedMs);
 }
 
 // Sets the picture shown; returns false when it was already this one
@@ -293,6 +477,7 @@ static bool setPicture(Picture& picture, const char* pakName, int index, const u
     picture.index = index;
 
     memcpy(picture.originalPixels, pixels, sizeof(picture.originalPixels));
+    s_originalVersion++;
     if (!bgfx::isValid(picture.original))
         picture.original = bgfx::createTexture2D(320, 200, false, 1, bgfx::TextureFormat::R8U, BGFX_SAMPLER_POINT);
     bgfx::updateTexture2D(picture.original, 0, 0, 0, 0, 320, 200, bgfx::copy(pixels, 320 * 200));
@@ -312,14 +497,13 @@ static void pollCustom(Picture& picture)
 {
     if (!picture.known())
         return;
-    const fs::path path = customFile(pictureBase(picture.pakName, picture.index, picture.sequence));
-    std::error_code error;
-    if (!fs::exists(path, error))
+    const CustomFile file = customPicture(picture.pakName, picture.index, picture.sequence);
+    if (!file.found)
     {
         if (bgfx::isValid(picture.custom))
             dropCustom(picture);
     }
-    else if (!bgfx::isValid(picture.custom) || fs::last_write_time(path, error) != picture.customTime)
+    else if (!bgfx::isValid(picture.custom) || file.time != picture.customTime)
     {
         loadCustom(picture);
     }
@@ -337,6 +521,7 @@ struct CameraMask
     fs::file_time_type customTime;
     bool customPresent = false;
     bool customOriginalShape = false;  // 16:10 like the 320x200 scene (e.g. enlarged by an AI)
+    float crop[4] = { 0.0f, 0.0f, 1.0f, 1.0f };   // the part of it in the texture (u0, v0, u1, v1)
 };
 static std::vector<CameraMask> s_masks;
 
@@ -360,32 +545,81 @@ static void dropMasks()
     for (CameraMask& mask : s_masks)
         dropMask(mask);
     s_masks.clear();
+    s_decodedMasks.clear();
 }
 
 // The player's mask: any size (the size of the custom picture), white covers
 static void loadMask(CameraMask& mask)
 {
     dropMask(mask);
-    const fs::path path = fs::u8path(folder(customMasksFolder()) + maskName(s_camera.pakName, s_camera.index, mask.roomId, mask.maskId));
-    std::error_code error;
-    if (!fs::exists(path, error))
+    const CustomFile file = customMaskFile(maskName(s_camera.pakName, s_camera.index, mask.roomId, mask.maskId));
+    if (!file.found)
         return;
     mask.customPresent = true;
-    mask.customTime = fs::last_write_time(path, error);
+    mask.customTime = file.time;
 
-    int width, height, channels;
-    unsigned char* pixels = stbi_load(path.string().c_str(), &width, &height, &channels, 1);
-    if (!pixels)
+    // Usually on its way already, with the other masks of the camera
+    // (prefetchCameraMasks)
+    const std::shared_ptr<DecodedPicture> decoded = requestDecode(file, 1);
+    const double waitStart = (double)bx::getHPCounter() / (double)bx::getHPFrequency();
     {
-        printf(MAIN_WARN "Custom mask %s could not be read (%s)\n", path.string().c_str(), stbi_failure_reason());
+        std::unique_lock<std::mutex> lock(decoded->mutex);
+        decoded->done.wait(lock, [&] { return decoded->ready; });
+    }
+    const int waitedMs = (int)(((double)bx::getHPCounter() / (double)bx::getHPFrequency() - waitStart) * 1000.0);
+    if (!decoded->pixels)
+    {
+        printf(MAIN_WARN "Custom mask %s could not be read (%s)\n", file.label().c_str(), decoded->error.c_str());
         return;
     }
+    const int width = decoded->width;
+    const int height = decoded->height;
+    auto* keep = new std::shared_ptr<DecodedPicture>(decoded);
     mask.custom = bgfx::createTexture2D((uint16_t)width, (uint16_t)height, false, 1, bgfx::TextureFormat::R8,
-        BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP, bgfx::copy(pixels, (uint32_t)width * height));
-    stbi_image_free(pixels);
-    const float shape = (float)width / (float)height;
+        BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP,
+        bgfx::makeRef(decoded->pixels, (uint32_t)width * height,
+            [](void*, void* userData) { delete (std::shared_ptr<DecodedPicture>*)userData; }, keep));
+    const float shape = (float)decoded->fullWidth / (float)decoded->fullHeight;
     mask.customOriginalShape = (shape > 1.57f && shape < 1.63f);
-    printf(MAIN_TAG "Custom mask %s (%dx%d)\n", maskName(s_camera.pakName, s_camera.index, mask.roomId, mask.maskId).c_str(), width, height);
+    mask.crop[0] = (float)decoded->cropX / (float)decoded->fullWidth;
+    mask.crop[1] = (float)decoded->cropY / (float)decoded->fullHeight;
+    mask.crop[2] = (float)(decoded->cropX + width) / (float)decoded->fullWidth;
+    mask.crop[3] = (float)(decoded->cropY + height) / (float)decoded->fullHeight;
+    printf(MAIN_TAG "Custom mask %s (%dx%d, part %dx%d, waited %d ms)\n", maskName(s_camera.pakName, s_camera.index, mask.roomId, mask.maskId).c_str(),
+        decoded->fullWidth, decoded->fullHeight, width, height, waitedMs);
+}
+
+// The player's masks of a camera, decoded together by the job threads as soon
+// as its background is loaded: the game creates them one by one next
+// (osystem_createMask), and each one finds its pixels ready or on their way
+static void prefetchCameraMasks(const char* pakName, int index)
+{
+    if (!g_settings.graphics.customBackgrounds)
+        return;
+    char prefix[64];
+    snprintf(prefix, sizeof(prefix), "%s_%03d_mask_", pakName, index);
+    const size_t prefixLength = strlen(prefix);
+    std::vector<std::string> names;
+    std::error_code error;
+    for (fs::directory_iterator it(fs::u8path(folder(customMasksFolder())), error), end; !error && it != end; it.increment(error))
+    {
+        const std::string name = it->path().filename().string();
+        if (name.size() > prefixLength && strncasecmp_portable(name.c_str(), prefix, prefixLength) == 0)
+            names.push_back(name);
+    }
+    std::vector<std::string> packed;
+    texturePackList(std::string(texturePackGameFolder()) + "/" + kMasksFolder + "/" + prefix, packed);
+    for (const std::string& name : packed)
+        names.push_back(name.substr(name.rfind('/') + 1));
+    for (const std::string& name : names)
+    {
+        int roomId = 0, maskId = 0;
+        if (sscanf(name.c_str() + prefixLength, "%d_%d", &roomId, &maskId) != 2)
+            continue;
+        const CustomFile file = customMaskFile(maskName(pakName, index, roomId, maskId));
+        if (file.found)
+            requestDecode(file, 1);
+    }
 }
 
 // ---- Core hooks --------------------------------------------------------------
@@ -394,13 +628,16 @@ static void loadMask(CameraMask& mask)
 static void onCameraBackgroundReady(const char* pakName, int index, const unsigned char* pixels)
 {
     // Back to a camera: the full-screen picture is over
-    s_screenOnScreen = false;
+    s_screenShown = -1;
 
     // Closing a menu loads the same camera picture again without creating its
     // masks: keep them (they were dropped and "Export masks" found none)
     const bool sameCamera = (s_camera.index == index && strcmp(s_camera.pakName, pakName) == 0);
     if (!sameCamera)
+    {
         dropMasks();  // the masks of this camera are created next (osystem_createMask)
+        prefetchCameraMasks(pakName, index);
+    }
     setPicture(s_camera, pakName, index, pixels);
     prefetchRoomCameras();
 }
@@ -414,17 +651,16 @@ static const int kSequenceFramesAhead = 4;
 
 static void onSequenceFrameShown(const char* pakName, int frame, const unsigned char* pixels)
 {
-    setPicture(s_screen, pakName, frame, pixels, true);
-    s_screenOnScreen = false;
+    const int slot = screenSlot(pakName, frame, true);
+    setPicture(s_screens[slot], pakName, frame, pixels, true);
+    screenLoaded(slot);
     if (!g_settings.graphics.customBackgrounds)
         return;
     for (int next = frame + 1; next <= frame + kSequenceFramesAhead; next++)
     {
-        std::error_code error;
-        const fs::path path = customFile(pictureBase(pakName, next, true));
-        const fs::file_time_type time = fs::last_write_time(path, error);
-        if (!error)
-            requestDecode(path, time);
+        const CustomFile file = customPicture(pakName, next, true);
+        if (file.found)
+            requestDecode(file);
     }
 }
 
@@ -436,10 +672,11 @@ static void onScreenPictureShown(const char* pakName, int index)
     char* data = loadPak(pakName, index);
     if (!data)
         return;
-    setPicture(s_screen, pakName, index, (const unsigned char*)data + pictureOffset(size));
+    const int slot = screenSlot(pakName, index, false);
+    setPicture(s_screens[slot], pakName, index, (const unsigned char*)data + pictureOffset(size));
     free(data);
-    // Used once the screen shows it (customBackgroundsScreenUploaded)
-    s_screenOnScreen = false;
+    // Used once the screen shows it (screenUploaded)
+    screenLoaded(slot);
 }
 
 // The player's folders exist from the start (the launcher also creates the
@@ -457,15 +694,36 @@ static void prepareCustomFolder()
 
 static void screenUploaded(const unsigned char* screen)
 {
-    if (!s_screen.known())
-        return;
-    // The full-screen picture is on screen while most of the screen is still
-    // it (texts and frames drawn over it change only a part); another screen
-    // (a camera, a menu, black) changes most of it
-    int different = 0;
-    for (int i = 0; i < 320 * 200; i++)
-        different += (screen[i] != s_screen.originalPixels[i]);
-    s_screenOnScreen = (different < 320 * 200 / 2);
+    // The game sends the same screen again in many frames: only a real
+    // change makes keepGameTexture decide again
+    if (memcmp(s_screenCopy, screen, sizeof(s_screenCopy)) != 0)
+    {
+        memcpy(s_screenCopy, screen, sizeof(s_screenCopy));
+        s_screenVersion++;
+    }
+
+    // The full-screen picture on screen: of the last two, the one the screen
+    // matches best, if at least a quarter of it is still that picture. Texts,
+    // frames and boxes drawn over it change a part, even half (the box of
+    // the text beside Emily's picture, BUGS.md C85; it was half before, and
+    // the whole picture went back to the original); another screen (a
+    // camera, a menu, black) changes nearly all of it
+    int best = -1;
+    int bestDifferent = 320 * 200 + 1;
+    for (int slot = 0; slot < 2; slot++)
+    {
+        if (!s_screens[slot].known())
+            continue;
+        int different = 0;
+        for (int i = 0; i < 320 * 200; i++)
+            different += (screen[i] != s_screens[slot].originalPixels[i]);
+        if (different < bestDifferent)
+        {
+            best = slot;
+            bestDifferent = different;
+        }
+    }
+    s_screenShown = (best >= 0 && bestDifferent < 320 * 200 * 3 / 4) ? best : -1;
 }
 
 static void update()
@@ -473,9 +731,13 @@ static void update()
     if (!g_settings.graphics.customBackgrounds)
     {
         dropCustom(s_camera);
-        dropCustom(s_screen);
+        s_camera.customChecked = false;
+        for (Picture& screen : s_screens)
+        {
+            dropCustom(screen);
+            screen.customChecked = false;
+        }
         dropDecoded();
-        s_camera.customChecked = s_screen.customChecked = false;
         for (CameraMask& mask : s_masks)
             dropMask(mask);
         return;
@@ -486,8 +748,9 @@ static void update()
         for (CameraMask& mask : s_masks)
             loadMask(mask);
     }
-    if (s_screen.known() && !s_screen.customChecked)
-        loadCustom(s_screen);
+    for (Picture& screen : s_screens)
+        if (screen.known() && !screen.customChecked)
+            loadCustom(screen);
 
     // Twice a second: pictures and masks saved, added or removed while playing
     static double s_lastCheck = 0.0;
@@ -497,18 +760,18 @@ static void update()
     s_lastCheck = now;
 
     pollCustom(s_camera);
-    pollCustom(s_screen);
+    for (Picture& screen : s_screens)
+        pollCustom(screen);
 
-    std::error_code error;
     for (CameraMask& mask : s_masks)
     {
-        const fs::path maskPath = fs::u8path(folder(customMasksFolder()) + maskName(s_camera.pakName, s_camera.index, mask.roomId, mask.maskId));
-        if (!fs::exists(maskPath, error))
+        const CustomFile file = customMaskFile(maskName(s_camera.pakName, s_camera.index, mask.roomId, mask.maskId));
+        if (!file.found)
         {
             if (mask.customPresent)
                 dropMask(mask);
         }
-        else if (!mask.customPresent || fs::last_write_time(maskPath, error) != mask.customTime)
+        else if (!mask.customPresent || file.time != mask.customTime)
         {
             loadMask(mask);
         }
@@ -521,11 +784,126 @@ static const Picture* activePicture()
 {
     if (!g_settings.graphics.customBackgrounds)
         return nullptr;
-    if (s_screenOnScreen && bgfx::isValid(s_screen.custom) && bgfx::isValid(s_screen.original))
-        return &s_screen;
+    if (s_screenShown >= 0)
+    {
+        const Picture& screen = s_screens[s_screenShown];
+        if (bgfx::isValid(screen.custom) && bgfx::isValid(screen.original))
+            return &screen;
+    }
     if (bgfx::isValid(s_camera.custom) && bgfx::isValid(s_camera.original) && g_playWorldActive && !g_menuActive)
         return &s_camera;
     return nullptr;
+}
+
+// The other full-screen picture, when a page is made of two: the story page
+// of AITD1 is the paper of the intro with the chosen portrait copied from the
+// character choice beside it (AffBigCadre, CopyBox_Aux_Log). Null if there is
+// no such picture with a player's image.
+static const Picture* secondPicture(const Picture* picture)
+{
+    if (s_screenShown < 0 || picture != &s_screens[s_screenShown])
+        return nullptr;
+    const Picture& other = s_screens[1 - s_screenShown];
+    if (!other.known() || !bgfx::isValid(other.custom) || !bgfx::isValid(other.original))
+        return nullptr;
+    return &other;
+}
+
+// ---- Where the game's own pixels stay (BUGS.md C85, C86, C88) ---------------
+// Where the game drew something 2D over the picture (messages, 2D animations)
+// the screen differs from the original picture and keeps the game's pixels.
+// A pixel can be the same as the original only by chance inside what the game
+// changed: the black lines of a drawing the game erased to black (the
+// armadillo of the Infogrames logo, which becomes the 3D one). Those keep the
+// game's pixels too: a dark pixel with a changed pixel within 2, or any pixel
+// whose 8 neighbours are mostly changed. The light paper around the letters
+// of a page is not touched.
+// A pixel that is not the picture's but is the second picture's (a portrait
+// copied onto the page) shows the second player's image (C88).
+// Decided here for the 320x200 pixels, only when the screen, the pictures or
+// the palette change; the shader reads the answer (customBackground_ps): 0 the
+// picture, 1 the game's pixel, 2 the second picture. It was decided there for
+// every pixel of the screen in every frame (about 50 reads each): 12 frames a
+// second on a phone (C86).
+static bgfx::TextureHandle s_keepGame = BGFX_INVALID_HANDLE;
+static const Picture* s_keepFor = nullptr;
+static const Picture* s_keepSecond = nullptr;
+static unsigned s_keepScreenVersion = 0;
+static unsigned s_keepOriginalVersion = 0;
+static unsigned char s_keepPalette[256 * 3] = {};
+
+static bgfx::TextureHandle keepGameTexture(const Picture& picture, const Picture* second)
+{
+    const unsigned char* palette = osystem_getPalette();
+    if (bgfx::isValid(s_keepGame) && s_keepFor == &picture && s_keepSecond == second && s_keepScreenVersion == s_screenVersion
+        && s_keepOriginalVersion == s_originalVersion && memcmp(s_keepPalette, palette, sizeof(s_keepPalette)) == 0)
+        return s_keepGame;
+    s_keepFor = &picture;
+    s_keepSecond = second;
+    s_keepScreenVersion = s_screenVersion;
+    s_keepOriginalVersion = s_originalVersion;
+    memcpy(s_keepPalette, palette, sizeof(s_keepPalette));
+
+    // Changed: neither picture has this pixel (the game drew it)
+    static unsigned char changed[320 * 200];
+    for (int i = 0; i < 320 * 200; i++)
+        changed[i] = (s_screenCopy[i] != picture.originalPixels[i]) && !(second && s_screenCopy[i] == second->originalPixels[i]);
+
+    const bgfx::Memory* keep = bgfx::alloc(320 * 200);
+    for (int y = 0; y < 200; y++)
+    {
+        for (int x = 0; x < 320; x++)
+        {
+            const int i = y * 320 + x;
+            unsigned char result = 1;
+            if (!changed[i])
+            {
+                const unsigned char* colour = palette + s_screenCopy[i] * 3;
+                const bool dark = (0.299f * colour[0] + 0.587f * colour[1] + 0.114f * colour[2]) / 255.0f < 0.12f;
+                int nearCount = 0;    // changed among the 8 neighbours
+                int aroundCount = 0;  // changed within 2
+                for (int dy = -2; dy <= 2; dy++)
+                {
+                    const int ny = y + dy < 0 ? 0 : (y + dy > 199 ? 199 : y + dy);
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        if (dx == 0 && dy == 0)
+                            continue;
+                        const int nx = x + dx < 0 ? 0 : (x + dx > 319 ? 319 : x + dx);
+                        if (changed[ny * 320 + nx])
+                        {
+                            aroundCount++;
+                            if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1)
+                                nearCount++;
+                        }
+                    }
+                }
+                if (nearCount >= 5 || (dark && aroundCount > 0))
+                    result = 1;
+                else
+                    result = (s_screenCopy[i] == picture.originalPixels[i]) ? 0 : 2;
+            }
+            keep->data[i] = result;
+        }
+    }
+    if (!bgfx::isValid(s_keepGame))
+        s_keepGame = bgfx::createTexture2D(320, 200, false, 1, bgfx::TextureFormat::R8U, BGFX_SAMPLER_POINT);
+    bgfx::updateTexture2D(s_keepGame, 0, 0, 0, 0, 320, 200, keep);
+    return s_keepGame;
+}
+
+// The 4:3 part of a player's image (0..1 across)
+static void pictureCentre(const Picture& picture, float* u0, float* u1)
+{
+    *u0 = 0.0f;
+    *u1 = 1.0f;
+    if (picture.customWidth <= 0 || picture.customHeight <= 0 || picture.customOriginalShape)
+        return;
+    const float centreWidth = (float)picture.customHeight * 4.0f / 3.0f;
+    if (centreWidth >= (float)picture.customWidth)
+        return;
+    *u0 = ((float)picture.customWidth - centreWidth) * 0.5f / (float)picture.customWidth;
+    *u1 = 1.0f - *u0;
 }
 
 // The picture on show, with the 4:3 part of a wider image
@@ -534,17 +912,13 @@ static bool backgroundPicture(BackgroundPicture* out)
     const Picture* picture = activePicture();
     if (!picture)
         return false;
+    const Picture* second = secondPicture(picture);
     out->picture = picture->custom;
     out->original = picture->original;
-    out->u0 = 0.0f;
-    out->u1 = 1.0f;
-    if (picture->customWidth <= 0 || picture->customHeight <= 0 || picture->customOriginalShape)
-        return true;
-    const float centreWidth = (float)picture->customHeight * 4.0f / 3.0f;
-    if (centreWidth >= (float)picture->customWidth)
-        return true;
-    out->u0 = ((float)picture->customWidth - centreWidth) * 0.5f / (float)picture->customWidth;
-    out->u1 = 1.0f - out->u0;
+    out->keepGame = keepGameTexture(*picture, second);
+    pictureCentre(*picture, &out->u0, &out->u1);
+    out->second = second ? second->custom : picture->custom;
+    pictureCentre(second ? *second : *picture, &out->secondU0, &out->secondU1);
     return true;
 }
 
@@ -555,8 +929,13 @@ static void maskCreated(int roomId, int maskId, const unsigned char* shape, int 
     {
         if (mask.roomId == roomId && mask.maskId == maskId)
         {
-            dropMask(mask);
             mask.shape.assign(shape, shape + 320 * 200);
+            // Created again (closing a menu, the same camera): its picture is
+            // kept; it was read again every time (BUGS.md C86). A file saved
+            // meanwhile is picked up by update()
+            if (bgfx::isValid(mask.custom))
+                return;
+            dropMask(mask);
             if (g_settings.graphics.customBackgrounds)
                 loadMask(mask);
             return;
@@ -571,7 +950,7 @@ static void maskCreated(int roomId, int maskId, const unsigned char* shape, int 
         loadMask(s_masks.back());
 }
 
-static bgfx::TextureHandle maskPicture(int roomId, int maskId, bool* originalShape)
+static bgfx::TextureHandle maskPicture(int roomId, int maskId, bool* originalShape, float crop[4])
 {
     *originalShape = false;
     // Masks belong to the camera background only
@@ -582,10 +961,112 @@ static bgfx::TextureHandle maskPicture(int roomId, int maskId, bool* originalSha
         if (mask.roomId == roomId && mask.maskId == maskId)
         {
             *originalShape = mask.customOriginalShape;
+            for (int i = 0; i < 4; i++)
+                crop[i] = mask.crop[i];
             return mask.custom;
         }
     }
     return BGFX_INVALID_HANDLE;
+}
+
+static bool gamePalette(palette_t& palette);
+
+// ---- The still picture of the zoomed aspect ratios ---------------------------
+
+// Behind the 4:3 screens and beyond the scene (platform/widescreen.cpp): the
+// mansion in Alone 1, the toy shop in Jack; the player's picture if there is
+// one, else the game's. Made tiny (it is blurred when enlarged) and darker,
+// so it does not catch the eye.
+static bgfx::TextureHandle s_sidesTexture = BGFX_INVALID_HANDLE;
+static float s_sidesAspect = 4.0f / 3.0f;
+static int s_sidesGame = -1;
+static bool s_sidesCustom = false;
+
+static void buildSides()
+{
+    if (bgfx::isValid(s_sidesTexture))
+        bgfx::destroy(s_sidesTexture);
+    s_sidesTexture = BGFX_INVALID_HANDLE;
+    s_sidesGame = g_gameId;
+    s_sidesCustom = g_settings.graphics.customBackgrounds;
+    // The mansion (Alone 1, Alone 2's Hell's Kitchen), the toy shop (Jack)
+    // or the main street of Slaughter Gulch (Alone 3)
+    const int index = g_gameId == AITD1 ? 16 : g_gameId == JACK ? 3 : g_gameId == AITD2 ? 12 : g_gameId == AITD3 ? 29 : -1;
+    if (index < 0)
+        return;
+
+    // The picture in RGBA
+    std::vector<unsigned char> rgba;
+    int width = 0, height = 0;
+    const CustomFile file = customPicture("ITD_RESS", index, false);
+    if (s_sidesCustom && file.found)
+    {
+        unsigned char* pixels = loadCustomPixels(file, &width, &height, 4);
+        if (pixels)
+        {
+            rgba.assign(pixels, pixels + (size_t)width * height * 4);
+            stbi_image_free(pixels);
+            s_sidesAspect = (float)width / height;
+        }
+    }
+    if (rgba.empty())
+    {
+        const int size = getPakSize("ITD_RESS", index);
+        palette_t palette;
+        char* data = size >= 64000 ? loadPak("ITD_RESS", index) : nullptr;
+        if (!data || !gamePalette(palette))
+        {
+            free(data);
+            return;
+        }
+        if (g_gameId >= JACK && size >= 64000 + 256 * 3)
+        {
+            copyPalette(data + 64000, palette);
+            convertPaletteIfRequired(palette);
+        }
+        const unsigned char* pixels = (const unsigned char*)data + pictureOffset(size);
+        width = 320;
+        height = 200;
+        rgba.resize(320 * 200 * 4);
+        for (int i = 0; i < 320 * 200; i++)
+        {
+            rgba[i * 4 + 0] = palette[pixels[i]][0];
+            rgba[i * 4 + 1] = palette[pixels[i]][1];
+            rgba[i * 4 + 2] = palette[pixels[i]][2];
+            rgba[i * 4 + 3] = 255;
+        }
+        free(data);
+        s_sidesAspect = 4.0f / 3.0f;   // the game shows its 320x200 in 4:3
+    }
+
+    // Tiny (the average of each square) and at 45 % of its light
+    const int tinyW = 40, tinyH = 30;
+    std::vector<unsigned char> tiny((size_t)tinyW * tinyH * 4);
+    for (int ty = 0; ty < tinyH; ty++)
+        for (int tx = 0; tx < tinyW; tx++)
+        {
+            const int x0 = tx * width / tinyW, x1 = (std::max)(x0 + 1, (tx + 1) * width / tinyW);
+            const int y0 = ty * height / tinyH, y1 = (std::max)(y0 + 1, (ty + 1) * height / tinyH);
+            unsigned long long sum[3] = { 0, 0, 0 };
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                    for (int c = 0; c < 3; c++)
+                        sum[c] += rgba[((size_t)y * width + x) * 4 + c];
+            const unsigned long long count = (unsigned long long)(x1 - x0) * (y1 - y0);
+            for (int c = 0; c < 3; c++)
+                tiny[((size_t)ty * tinyW + tx) * 4 + c] = (unsigned char)(sum[c] / count * 45 / 100);
+            tiny[((size_t)ty * tinyW + tx) * 4 + 3] = 255;
+        }
+    s_sidesTexture = bgfx::createTexture2D(tinyW, tinyH, false, 1, bgfx::TextureFormat::RGBA8,
+        BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP, bgfx::copy(tiny.data(), (uint32_t)tiny.size()));
+}
+
+static bgfx::TextureHandle widescreenSides(float* aspect)
+{
+    if (s_sidesGame != g_gameId || s_sidesCustom != g_settings.graphics.customBackgrounds)
+        buildSides();
+    *aspect = s_sidesAspect;
+    return s_sidesTexture;
 }
 
 void customBackgroundsRegister()
@@ -598,6 +1079,7 @@ void customBackgroundsRegister()
     g_getMaskPicture = maskPicture;
     g_onScreenUploaded = screenUploaded;
     g_onMaskCreated = maskCreated;
+    g_getWidescreenSides = widescreenSides;
     prepareCustomFolder();
 }
 
@@ -649,6 +1131,18 @@ static bool exportPicture(const std::string& outFolder, const char* pakName, int
     {
         copyPalette(data + 64000, pictureColours);
         convertPaletteIfRequired(pictureColours);
+    }
+    else if (gameId == AITD3 && strcmp(pakName, "ITD_RESS") == 0 && index == 13)
+    {
+        // AITD3's menu frame is the one picture without its own palette: the
+        // menu shows it with ITD_RESS 47's (core/startupMenu.cpp), not the
+        // game's (BUGS.md T53)
+        if (char* menuPalette = loadPak("ITD_RESS", 47))
+        {
+            copyPalette(menuPalette, pictureColours);
+            convertPaletteIfRequired(pictureColours);
+            free(menuPalette);
+        }
     }
 
     // The original pixels as stored, 320x200 (the game shows them in 4:3)

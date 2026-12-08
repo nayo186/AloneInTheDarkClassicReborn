@@ -50,6 +50,7 @@ Cuando un archivo tiene `.cpp` y `.h`, va en una sola fila.
 | Archivo | Para qué sirve |
 | --- | --- |
 | `types.h` | Tipos de números por tamaño (`u8`, `u16`, `u32`, `s8`, `s16`, `s32`), los de los archivos del juego. |
+| `cp437.h` | Las letras de DOS de los textos: a Unicode (fuente nueva) y desde UTF-8 (correcciones de textos). |
 | `consoleLog.h` | Etiquetas del registro: cada mensaje empieza con la de su sistema (`[CFG]`, `[LIFE]`, `[BGFX]`...). |
 | `logFile.cpp/.h` | Todo lo que el motor escribe (`printf`) va a `tatou.log`, al instante; la sesión anterior queda en `tatou.prev.log` (Windows y Linux). |
 | `exceptionHandler.h` | Registro de cierres en `crash_log.txt`: en Windows también corrupciones de memoria que el motor deja pasar; en Linux, las señales de cierre, con las funciones que llevaron a él (también en `tatou.log`). |
@@ -71,12 +72,14 @@ Cuando un archivo tiene `.cpp` y `.h`, va en una sola fila.
 | `rendererBGFX.cpp`, `rendererBGFXInternal.h` | El dibujador: fondo de 320×200, máscaras, polígonos, esferas, líneas, cristal, capa de textos, fundidos. |
 | `sceneCapture.cpp` | Foto de la escena 3D para el menú de pausa y fondo congelado detrás de los menús. |
 | `screenEffects.cpp/.h` | La escena se dibuja fuera de pantalla y se copia con los efectos opcionales (FXAA, bloom, grano, SSAO) y el fundido. |
+| `widescreen.cpp/.h` | Relaciones de aspecto ampliadas (16:9 y 16:10): la escena al ancho de la pantalla con la vista siguiendo al personaje, las pantallas sobre la partida y los textos en el recuadro 4:3. |
 | `imguiBGFX.cpp/.h` | Dear ImGui dibujado con bgfx (los menús). |
 | `menuMouse.h` | Ayudas de ratón para los menús del juego de 1992 (lista, botones, clic). |
 | `input.cpp/.h` | Teclado, ratón y mando con SDL: F11, Alt+Intro, cursor oculto con mando, bloqueo de entradas con un menú abierto. |
 | `controls.cpp/.h` | Asignaciones de controles en uso; cada imagen convierte teclado y mando en las entradas de 1992 (`JoyD`, `key`, `Click`) y lee el stick izquierdo para el movimiento moderno (`controlsLeftStick`, `controller.modernStick`); la opción de vibración (`controller.vibration`, la vibración en sí en `input.cpp`). |
 | `settings.cpp/.h` | Las opciones (`g_settings`), guardadas en `aitd_remaster.cfg`: pantalla, efectos, animación, volumen, idioma, controles y ajustes de desarrollador. |
 | `platformHooks.cpp/.h` | Los ganchos del sistema (ver sección 1). |
+| `returnToLauncher.cpp/.h` | "Volver al launcher" (C94): el launcher abre el juego con `--from-launcher`; al salir desde el menú del juego o F1 se abre otra vez (en Android la app se reinicia con `RestartActivity`). |
 | `gameFolder.cpp/.h` | Carpetas: datos (copia o instalación de GOG/Steam), carpeta de trabajo (`UserData` o la copia en modo depuración), Jack en `JACK`. |
 | `languagePack.cpp/.h` | Los archivos de datos (`DataFile`, lo usan `pak.cpp` y `loadFromItd`) y un idioma del CD del jugador (AITD3): con él elegido, lo que tenga `Languages\<nombre>` (suelto o en su imagen del CD) se lee antes que los datos. |
 | `fileAccess.cpp/.h` | Cargar archivos `.ITD` y entradas de `.PAK` en memoria, y el error fatal si falta uno. |
@@ -98,6 +101,7 @@ Cuando un archivo tiene `.cpp` y `.h`, va en una sola fila.
 | `main.cpp/.h` | `FitdMain`: arranque del motor (opciones, parámetros, gráficos, juego) y funciones sueltas del original (mensajes, golpes, recorte, salida). |
 | `launchOptions.cpp/.h` | Parámetros del launcher: `--game aitd1\|jack` y `--lang`. |
 | `startup.cpp` | Inicio: variables del juego (`DEFINES.ITD`), textos del idioma, paletas, cronómetro del objeto en la mano. |
+| `textFixes.cpp/.h` | Correcciones de los textos (errores de traducción), tabla por juego en `assets/textFixes/`, aplicada al cargar los textos. |
 | `game.cpp` | Detección del juego, inicio de partida, pantalla de guardar y cargar (con fecha en números pequeños). |
 | `world.cpp` | Carga del mundo (objetos del mundo, variables) al empezar una partida. |
 | `cheats.cpp/.h` | Trucos de F1 (`g_settings.cheats`, ninguno actúa con los trucos apagados): vida infinita repone lo que quita un golpe (variable de `playerLife.h`); si un script pone la vida en 0 (trampa) la muerte sigue. AITD3: solo repone la vida que quita un golpe del motor en el segundo siguiente; sus muertes de guion (script 8) siguen. |
@@ -164,6 +168,8 @@ Cuando un archivo tiene `.cpp` y `.h`, va en una sola fila.
 | `config/remasterHooks.cpp/.h` | Conecta el remaster con el motor: fuentes, menús, teclas F9/F10 y los ganchos de cada sistema. |
 | `config/debugCheats.cpp/.h` | F9 (modo depuración, herramientas de desarrollo): ventana para darse objetos. |
 | `graphics/customBackgrounds.cpp/.h` | Fondos y máscaras del jugador en lugar de los originales (los fondos, descomprimidos en segundo plano y por adelantado los de la sala); exportar todos los fondos y máscaras. |
+| `graphics/texturePack.cpp/.h` | Paquetes de texturas: un `.texture` de `UserData` (ZIP con los fondos y máscaras de cada juego) leído sin extraer; los archivos sueltos mandan. |
+| `graphics/textFont.cpp/.h` | Fuente nueva de los textos (AITD1 y Jack, con "Texto mejorado"): cada texto del juego dibujado otra vez a la resolución de la escena, en su mismo hueco, con las mayúsculas originales lisas y minúsculas de `assets/fonts/`. |
 | `graphics/objectFixes.cpp/.h` | Correcciones visuales de objetos 3D (posición, giro, tamaño), cargadas de `assets/objectFixes/`. |
 | `ui/advancedOptions.cpp/.h` | Ventana F1: las opciones del launcher dentro del juego, con Controles y Audio. |
 | `ui/menuFonts.cpp/.h` | Fuente Georgia de los menús, nítida a cualquier tamaño de ventana. |
@@ -184,7 +190,8 @@ Cuando un archivo tiene `.cpp` y `.h`, va en una sola fila.
 | `controlsBindings.h` | Acciones del juego, sus entradas, valores por defecto y su forma de texto en `aitd_remaster.cfg`. |
 | `controlsWindow.h` | Ventana "Controles" para cambiar las asignaciones. |
 | `languageFolder.h` | Idiomas del CD del jugador (AITD3): qué lleva cada carpeta de `Languages` (archivos sueltos y pistas `NN`/`TrackNN`, o la imagen del CD con su `.cue`) y cómo encontrar la imagen. |
-| `narrators.h` | Narradores: cada carpeta de `Voices` con voces sueltas (`.voc`, `.wav`, `.ogg`) o una imagen del CD. |
+| `narrators.h` | Narradores: cada carpeta de `Voices` con voces sueltas (`.voc`, `.wav`, `.ogg`) o una imagen del CD, y cada paquete `.voice`. |
+| `zipArchive.h` | Lee los archivos que juntan otros sin compresión (ZIP): paquetes de texturas `.texture` y de narrador `.voice`. |
 | `userFolder.h` | Carpeta portable `UserData` junto a los ejecutables. |
 | `ui/menuBase.h` | Base de todos los menús: paleta, escala por pantalla, disposición horizontal o vertical, controles para ratón, toque, teclado y mando. |
 | `ui/menuGamepad.h` | El mando en los menús (sticks, botones, ayuda tras 4 segundos). |
@@ -204,7 +211,8 @@ Cuando un archivo tiene `.cpp` y `.h`, va en una sola fila.
 | `Launcher/gameCover.cpp/.h` | Portadas de los juegos (compiladas dentro del exe; en grises sin datos enlazados). |
 | `Launcher/folderDialog.cpp/.h` | Selector de carpeta del Explorador de Windows. |
 | `Launcher/fileCheck.cpp/.h` | La comprobación de los archivos del juego (`Shared/gameFiles.h`) en un hilo propio, con su progreso para la ventana de carga. |
-| `Launcher/updater.cpp/.h` | Actualizaciones: busca la última versión en GitHub y la instala (lo único que se conecta a internet). |
+| `Launcher/updater.cpp/.h` | Actualizaciones: busca la última versión en GitHub y la instala (se conecta a internet solo para esto y para el paquete de fondos). |
+| `Launcher/texturePackDownload.cpp/.h` | "Fondos mejorados" de las Opciones avanzadas: descarga el paquete de texturas de Alone 1 y Jack a `UserData` (entero o nada) o lo borra. |
 | `Launcher/embedCovers.cmake`, `assets/covers/` | Mete las portadas en `Launcher.exe` al compilar. |
 | `Fitd/fitd.cpp` | Punto de entrada de `Tatou.exe`: conecta el remaster y arranca el motor. |
 | `Fitd/Tatou.rc` | Icono de `Tatou.exe`. |

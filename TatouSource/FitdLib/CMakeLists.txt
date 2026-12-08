@@ -165,19 +165,83 @@ add_custom_command(
 )
 target_sources(FitdLib PRIVATE "${OBJECT_FIXES_DATA}")
 
-# The menus' own font compiled in, used where Georgia is missing
-# (Shared/assets/fonts -> menuFontData.cpp, Shared/ui/menuFontData.h)
+# Corrections of the games' texts compiled in (assets/textFixes -> textFixesData.cpp)
+set(TEXT_FIXES_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/textFixes/aitd1.cfg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/textFixes/jack.cfg"
+)
+set(TEXT_FIXES_DATA "${CMAKE_CURRENT_BINARY_DIR}/textFixesData.cpp")
+add_custom_command(
+    OUTPUT "${TEXT_FIXES_DATA}"
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR} -DOUTPUT=${TEXT_FIXES_DATA}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/embedTextFixes.cmake"
+    DEPENDS ${TEXT_FIXES_FILES} "${CMAKE_CURRENT_SOURCE_DIR}/embedTextFixes.cmake"
+    COMMENT "Embedding the corrections of the texts"
+)
+target_sources(FitdLib PRIVATE "${TEXT_FIXES_DATA}")
+
+# Languages built into the game (assets/translations -> translation*.cpp,
+# core/translation.cpp): the Russian translations of Alone 1 and 2 by Old-Games.ru
+foreach(TRANSLATION "aitd1-russian;kTranslationRussian" "aitd2-russian;kTranslationRussianAitd2")
+    list(GET TRANSLATION 0 TRANSLATION_FILE)
+    list(GET TRANSLATION 1 TRANSLATION_NAME)
+    set(TRANSLATION_DATA "${CMAKE_CURRENT_BINARY_DIR}/${TRANSLATION_NAME}.cpp")
+    add_custom_command(
+        OUTPUT "${TRANSLATION_DATA}"
+        COMMAND ${CMAKE_COMMAND} -DFILE=${CMAKE_CURRENT_SOURCE_DIR}/assets/translations/${TRANSLATION_FILE}.txt
+                -DNAME=${TRANSLATION_NAME} -DOUTPUT=${TRANSLATION_DATA} -P "${CMAKE_CURRENT_SOURCE_DIR}/../Shared/embedPicture.cmake"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/translations/${TRANSLATION_FILE}.txt" "${CMAKE_CURRENT_SOURCE_DIR}/../Shared/embedPicture.cmake"
+        COMMENT "Embedding the translation ${TRANSLATION_FILE}"
+    )
+    target_sources(FitdLib PRIVATE "${TRANSLATION_DATA}")
+endforeach()
+
+# The menus' fonts compiled in: Inter, F1's (and the launcher's on Android,
+# shown by the game), and Gelasio (Shared/assets/fonts -> menuFontData.cpp,
+# Shared/ui/menuFontData.h)
 set(SHARED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Shared")
 set(MENU_FONT_DATA "${CMAKE_CURRENT_BINARY_DIR}/menuFontData.cpp")
+set(MENU_FONT_FILES "${SHARED_DIR}/assets/fonts/Gelasio-Regular.ttf" "${SHARED_DIR}/assets/fonts/Gelasio-Bold.ttf"
+    "${SHARED_DIR}/assets/fonts/Inter-Regular.ttf" "${SHARED_DIR}/assets/fonts/Inter-SemiBold.ttf")
+target_compile_definitions(FitdLib PRIVATE MENU_FONT_MODERN=1)
 add_custom_command(
     OUTPUT "${MENU_FONT_DATA}"
-    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${SHARED_DIR} -DOUTPUT=${MENU_FONT_DATA}
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${SHARED_DIR} -DOUTPUT=${MENU_FONT_DATA} -DMODERN=ON
             -P "${SHARED_DIR}/embedFonts.cmake"
-    DEPENDS "${SHARED_DIR}/assets/fonts/Gelasio-Regular.ttf" "${SHARED_DIR}/assets/fonts/Gelasio-Bold.ttf"
-            "${SHARED_DIR}/embedFonts.cmake"
-    COMMENT "Embedding the menu font"
+    DEPENDS ${MENU_FONT_FILES} "${SHARED_DIR}/embedFonts.cmake"
+    COMMENT "Embedding the menu fonts"
 )
 target_sources(FitdLib PRIVATE "${MENU_FONT_DATA}")
+
+# The fonts of the game's texts (assets/fonts -> gameFont*.cpp, textFont.cpp):
+# Grenze Gotisch for Alone 1, IM Fell DW Pica Italic for Jack, Crimson Pro for
+# Alone 2, Arvo for Alone 3; in Russian Ponomar, Alegreya and Podkova
+# (all SIL OFL)
+foreach(GAME_FONT "GrenzeGotisch-SemiBold;kGameFontGothic" "IMFellDWPica-Italic;kGameFontItalic" "CrimsonPro-Medium;kGameFontBook" "Arvo-Regular;kGameFontSlab" "Ponomar-Regular;kGameFontRussian" "Alegreya-Regular;kGameFontRussianBook" "Podkova-Regular;kGameFontRussianSlab")
+    list(GET GAME_FONT 0 GAME_FONT_FILE)
+    list(GET GAME_FONT 1 GAME_FONT_NAME)
+    set(GAME_FONT_DATA "${CMAKE_CURRENT_BINARY_DIR}/${GAME_FONT_NAME}.cpp")
+    add_custom_command(
+        OUTPUT "${GAME_FONT_DATA}"
+        COMMAND ${CMAKE_COMMAND} -DFILE=${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/${GAME_FONT_FILE}.ttf -DNAME=${GAME_FONT_NAME}
+                -DOUTPUT=${GAME_FONT_DATA} -P "${SHARED_DIR}/embedPicture.cmake"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/${GAME_FONT_FILE}.ttf" "${SHARED_DIR}/embedPicture.cmake"
+        COMMENT "Embedding the font ${GAME_FONT_FILE}"
+    )
+    target_sources(FitdLib PRIVATE "${GAME_FONT_DATA}")
+endforeach()
+
+# The controller drawing of the controls window
+# (Shared/assets/controller.png -> controllerPicture.cpp, Shared/ui/controllerPicture.h)
+set(PAD_PICTURE_DATA "${CMAKE_CURRENT_BINARY_DIR}/controllerPicture.cpp")
+add_custom_command(
+    OUTPUT "${PAD_PICTURE_DATA}"
+    COMMAND ${CMAKE_COMMAND} -DFILE=${SHARED_DIR}/assets/controller.png -DNAME=kControllerPicture
+            -DOUTPUT=${PAD_PICTURE_DATA} -P "${SHARED_DIR}/embedPicture.cmake"
+    DEPENDS "${SHARED_DIR}/assets/controller.png" "${SHARED_DIR}/embedPicture.cmake"
+    COMMENT "Embedding the controller drawing"
+)
+target_sources(FitdLib PRIVATE "${PAD_PICTURE_DATA}")
 
 if(MSVC)
     # UTF-8 texts (Shared/advancedOptionsText.h, the object editor)

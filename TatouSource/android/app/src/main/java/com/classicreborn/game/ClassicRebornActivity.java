@@ -78,10 +78,46 @@ public class ClassicRebornActivity extends SDLActivity {
         return args.trim().split(" +");
     }
 
+    // Paused (a call, another app): read by the game's window thread
+    // (osystem_androidHoldInBackground), which stops drawing before Android
+    // destroys the surface, about 0.7 s later (BUGS.md C87)
+    static volatile boolean sPaused = false;
+
+    @Override
+    protected void onPause() {
+        sPaused = true;
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        sPaused = false;
+    }
+
     @Override
     protected void onCreate(android.os.Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sActivity = this;
+    }
+
+    // From the game (platform/returnToLauncher.cpp): "Return to the launcher".
+    // RestartActivity, in its own process, starts the app again once this
+    // process has ended (the game ends it right after); false if it could not
+    public static boolean restartOnLauncher() {
+        final ClassicRebornActivity activity = sActivity;
+        if (activity == null)
+            return false;
+        try {
+            Intent restart = new Intent(activity, RestartActivity.class);
+            restart.putExtra(RestartActivity.EXTRA_GAME_PROCESS, android.os.Process.myPid());
+            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(restart);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "Return to the launcher failed", e);
+            return false;
+        }
     }
 
     // From the launcher: opens the folder picker; what it holds goes into
