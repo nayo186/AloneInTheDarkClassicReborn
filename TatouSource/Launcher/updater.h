@@ -17,6 +17,8 @@
 //   the old files go back.
 // curl and tar do the downloading and unpacking: Windows 10 and 11 have both
 // (System32; its tar also opens .zip), as Linux does.
+// Started by RecompLauncher (RECOMPLAUNCHER=1), it neither checks nor
+// installs: RecompLauncher updates the programs itself.
 ///////////////////////////////////////////////////////////////////////////////
 
 #pragma once
