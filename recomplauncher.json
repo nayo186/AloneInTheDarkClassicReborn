@@ -97,11 +97,13 @@
     {
       "id": "aspect",
       "label": "Aspect ratio",
-      "help": "4:3 is the original picture. 16:10 and Stretched fill a wider screen.",
+      "help": "4:3 is the original picture. 16:10 has square pixels, Stretched is for fullscreen, and Zoomed fills a wide screen with the view following the character.",
       "choices": [
         { "label": "4:3 (original)", "set": { "graphics.aspect": "0" } },
         { "label": "16:10", "set": { "graphics.aspect": "1" } },
-        { "label": "Stretched", "set": { "graphics.aspect": "2" } }
+        { "label": "Stretched", "set": { "graphics.aspect": "2" } },
+        { "label": "16:9 (zoomed)", "set": { "graphics.aspect": "3" } },
+        { "label": "16:10 (zoomed)", "set": { "graphics.aspect": "4" } }
       ],
       "defaults": { "graphics.aspect": "0" }
     },
@@ -146,16 +148,6 @@
         { "label": "FXAA", "set": { "postprocessing.antialiasing": "1" } }
       ],
       "defaults": { "postprocessing.antialiasing": "0" }
-    },
-    {
-      "id": "animations",
-      "label": "Smooth animations",
-      "help": "Blends the characters' poses between the original key frames.",
-      "choices": [
-        { "label": "Off", "set": { "animation.poseSmoothing": "false" } },
-        { "label": "On", "set": { "animation.poseSmoothing": "true" } }
-      ],
-      "defaults": { "animation.poseSmoothing": "false" }
     },
     {
       "id": "scanlines",
