@@ -4,6 +4,12 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.11 (2026-12-13)
+
+The toy cannon in the captain's cabin of *Alone in the Dark 2* stays on the floor again (issue #23).
+
+- *Alone in the Dark 2*: after Grace puts the toy cannon down in front of the door of the captain's cabin, it stays there, so it can be loaded with the pepper mill and fired at the pirate. A script saw the end of an animation twice and the cannon was moved nowhere; now each script sees it once, as in the original (BUGS.md A62)
+
 ## v1.8.10 (2026-12-07)
 
 The final version of urbangangsta101's covers (issue #21).

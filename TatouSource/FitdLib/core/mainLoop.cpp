@@ -214,6 +214,7 @@ static std::array<int, NUM_MAX_OBJECT> s_chainedAnim{};          // the animatio
 static std::array<s16, NUM_MAX_OBJECT> s_touchedBy{};
 static std::array<unsigned int, NUM_MAX_OBJECT> s_scriptRunFrame{};
 static unsigned int s_scriptSeesAfter = 0;      // frame after which the running script sees events
+static unsigned int s_scriptLastRun = 0;        // the frame the running script ran before (0: not known)
 static const unsigned int kAITD2StaleFrames = 120;   // an older run belongs to another object in that slot
 
 static void recordAITD2Events()
@@ -247,23 +248,39 @@ static void runAITD2Script()
     s_scriptSeesAfter = s_frameNumber - lastRun <= kAITD2StaleFrames ? lastRun : s_frameNumber - 1;
     if (currentProcessedActorPtr->COL_BY == -1 && s_touchFrame[currentProcessedActorIdx] > s_scriptSeesAfter)
         currentProcessedActorPtr->COL_BY = s_touchedBy[currentProcessedActorIdx];
+    s_scriptLastRun = lastRun;
     processLife(currentProcessedActorPtr->life, false);
+    s_scriptLastRun = 0;
     s_scriptRunFrame[currentProcessedActorIdx] = s_frameNumber;
     s_scriptSeesAfter = s_frameNumber - 1;
+}
+
+// Whether the running script has not seen the end kept for the frame the
+// next animation began. AITD2.EXE shows an end once: it sets it when the
+// animation ends (GereAnim, 3766 and 4473) and clears it when the next one
+// begins (39E4), and every script runs in every frame (7F84). A script that
+// saw it already saw it twice: Grace dropped the toy cannon again, the
+// cannon for the door was put where the deleted toy one was, nowhere, and
+// the game could not go on (BUGS.md A62, issue #23)
+static bool endNotSeenYet(int actorIdx)
+{
+    return s_scriptLastRun < s_endAnimFrame[actorIdx];
 }
 
 // The end of an animation is seen by a script after it, and by every script
 // in the frame the animation it chains to begins by itself, also one that saw
 // it already: the player gets control back after the key of the door on
 // floor 6 when its script sees that end after the key's script said so
-// (vars[141]); it waited for the end of the next animation, 7 seconds. Not
+// (vars[141]); it waited for the end of the next animation, 7 seconds. A
+// script that saw it already does not see it again (A62). Not
 // when a script started the next one at that end: it saw it, and would take
 // the new one for ended (Carnby slid down the last steps of the stairs of
 // floors 5 and 6, script 441, BUGS.md A33)
 bool aitd2EndAnimSeen(int actorIdx)
 {
     return actorIdx >= 0 && actorIdx < NUM_MAX_OBJECT
-        && (s_endAnimFrame[actorIdx] > s_scriptSeesAfter || s_endAnimShownFrame[actorIdx] == s_frameNumber);
+        && (s_endAnimFrame[actorIdx] > s_scriptSeesAfter
+            || (s_endAnimShownFrame[actorIdx] == s_frameNumber && endNotSeenYet(actorIdx)));
 }
 
 // The animation a script sees: the one that ended, in its first run after
@@ -282,7 +299,7 @@ int aitd2AnimSeen(int actorIdx)
     // killed during a hit seemed to have ended his fall (758) just begun:
     // his death script carried him off before it and the zombie walked
     // away while he fell on (BUGS.md A56)
-    if (s_endAnimShownFrame[actorIdx] == s_frameNumber)
+    if (s_endAnimShownFrame[actorIdx] == s_frameNumber && endNotSeenYet(actorIdx))
         return s_endedAnim[actorIdx];
     return ListObjets[actorIdx].ANIM;
 }
