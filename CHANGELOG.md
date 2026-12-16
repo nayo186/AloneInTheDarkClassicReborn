@@ -9,7 +9,7 @@ This repository was published with a single starting commit, to keep it light: t
 Three fixes for *Alone in the Dark 2* (issues #24 and #25).
 
 - *Alone in the Dark 2*: on the ship, the open door of the room of the pirate with the wooden leg no longer acts as an invisible wall across the doorway. A door that opened kept a collision box taken from another model; now it gets its own, and loading a save repairs any box saved that way, so no game has to be played again (BUGS.md A65)
-- *Alone in the Dark 2*: the teddy-bear trap works. When the kitchen guard reaches the teddy bear, the folding bed falls on him, as the game's own script meant; he used to walk in front of the bear for ever, also in the original (BUGS.md A63)
+- *Alone in the Dark 2*: the trap Grace can set for the kitchen guard works, as the game's own script meant; the guard used to walk on the spot for ever, also in the original (BUGS.md A63)
 - *Alone in the Dark 2*: the pause menu no longer shows the small preview in its top left corner, which its thick frame left no room for (BUGS.md A64)
 
 ## v1.8.11 (2026-12-13)
