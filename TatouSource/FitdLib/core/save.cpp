@@ -338,6 +338,74 @@ void saveInterpolatedValue(RealValue* pRotateStruct, FILE* fHandle)
         saveWrite(&pRotateStruct->memoTicks,4,1,fHandle);
 }
 
+// Whether two boxes are the same, give or take a rounding
+static bool sameZv(const ZVStruct& a, const ZVStruct& b)
+{
+    const int kSlack = 2;
+    return abs(a.ZVX1 - b.ZVX1) <= kSlack && abs(a.ZVX2 - b.ZVX2) <= kSlack
+        && abs(a.ZVY1 - b.ZVY1) <= kSlack && abs(a.ZVY2 - b.ZVY2) <= kSlack
+        && abs(a.ZVZ1 - b.ZVZ1) <= kSlack && abs(a.ZVZ2 - b.ZVZ2) <= kSlack;
+}
+
+// A body box placed at the object
+static ZVStruct placedZv(ZVStruct zv, const tObject& object)
+{
+    zv.ZVX1 += object.roomX; zv.ZVX2 += object.roomX;
+    zv.ZVY1 += object.roomY; zv.ZVY2 += object.roomY;
+    zv.ZVZ1 += object.roomZ; zv.ZVZ2 += object.roomZ;
+    return zv;
+}
+
+// AITD2 and AITD3: DO_REAL_ZV gave a body without animation the box of the
+// points of the last model computed (a door left a wall in its doorway,
+// BUGS.md A65, issue #24), and the saves keep that box. A body without
+// animation whose box is none of the ones the engine gives it (data, cube,
+// any turn, turned, its points turned) gets the box of its points turned;
+// boxes without width (DEF_ZV of nothing) and those of the room
+// (HARD_ZV) stay
+static void repairRealZvBoxes()
+{
+    if (g_gameId != AITD2 && g_gameId != AITD3)
+        return;
+    for (int i = 0; i < NUM_MAX_OBJECT; i++)
+    {
+        tObject& object = ListObjets[i];
+        if (object.indexInWorld == -1 || object.bodyNum == -1)
+            continue;
+        sBody* body = HQR_Get(HQ_Bodys, object.bodyNum);
+        if (!body || (body->m_flags & INFO_ANIM))
+            continue;
+        const ZVStruct& saved = object.zv;
+        if (saved.ZVX1 >= saved.ZVX2 || saved.ZVY1 >= saved.ZVY2 || saved.ZVZ1 >= saved.ZVZ2)
+            continue;
+        if (ListWorldObjets[object.indexInWorld].typeZV == 4)
+            continue;
+
+        ZVStruct candidate;
+        GiveZVObjet(body, &candidate);
+        if (sameZv(saved, placedZv(candidate, object)))
+            continue;
+        getZvCube(body, &candidate);
+        if (sameZv(saved, placedZv(candidate, object)))
+            continue;
+        getZvMax(body, &candidate);
+        if (sameZv(saved, placedZv(candidate, object)))
+            continue;
+        getZvRot(body, &candidate, object.alpha, object.beta, object.gamma);
+        if (sameZv(saved, placedZv(candidate, object)))
+            continue;
+        getZvRealPoints(body, &candidate, object.alpha, object.beta, object.gamma);
+        candidate = placedZv(candidate, object);
+        if (sameZv(saved, candidate))
+            continue;
+
+        printf("[MAIN] Save: box of object %d (body %d) repaired: X %d..%d Z %d..%d -> X %d..%d Z %d..%d (A65)\n",
+            object.indexInWorld, object.bodyNum, saved.ZVX1, saved.ZVX2, saved.ZVZ1, saved.ZVZ2,
+            candidate.ZVX1, candidate.ZVX2, candidate.ZVZ1, candidate.ZVZ2);
+        object.zv = candidate;
+    }
+}
+
 int loadSave(int saveNumber)
 {
     forgetPlayerLife();   // the life it brings is not a hit (vibration.cpp)
@@ -973,6 +1041,8 @@ int loadSave(int saveNumber)
             zv.ZVZ1 = zv.ZVZ2 = ListObjets[i].roomZ;
         }
     }
+
+    repairRealZvBoxes();
 
     NewNumCamera = var_E;
 

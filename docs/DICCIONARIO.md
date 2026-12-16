@@ -323,6 +323,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | --- | --- |
 | `loadSettings` | Reads aitd_remaster.cfg (defaults for anything missing) |
 | `saveSettings` | Writes the options and the controls to aitd_remaster.cfg |
+| `resetTouchLayout` | The on-screen controls back where and as big as they are by default, at the default opacity (not saved until saveSettings) |
 
 ### `platform/touchControls.h`
 
@@ -335,6 +336,12 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `touchControlsAt` | A shown button or the D-pad of the visible controls is at that point of the window (SDL's mouse coordinates). The mouse SDL makes from such a touch must not reach the menus: Start on the right picked Carnby (BUGS.md C79) |
 | `touchControlsHide` | The keyboard or a controller was used: the controls hide until a touch |
 | `touchControlsDraw` | Draws the controls over the game (game thread, inside the ImGui frame) |
+| `touchControlsStartEdit` | Editing them: shown even with the F1 window open; a finger drags a group (it no longer plays) and picks it for its size |
+| `touchControlsEndEdit` | Back to playing with them |
+| `touchControlsSelected` | The group picked while editing (TouchGroup), or -1 |
+| `touchControlsDragging` | While editing: a finger is dragging a group |
+| `touchControlsSelectedHeight` | While editing: height of the picked group's centre, 0 (top) to 1 (bottom), or -1 if none is picked |
+| `touchGroupName` | Name of a group shown while editing ("Stick", "D-pad", "A B X Y"...) |
 
 ### `platform/widescreen.h`
 
@@ -670,6 +677,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `LoadPak` | Loads an entry of a PAK into the given memory |
 | `getPakSize` | Size of an entry of a PAK once decompressed |
 | `PAK_getNumFiles` | Number of entries of a PAK |
+| `readPakEntryFromFile` | Reads an entry from the player's files, without a built-in translation (core/translation.h); false if it cannot be read |
 
 ### `core/palette.h`
 
@@ -785,6 +793,18 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `processTrack` | Moves the current object by its movement mode: player controls, following an object or a track |
 | `GereManualRot` | Turns the player with the left and right controls |
 
+### `core/translation.h`
+
+| Función | Para qué sirve |
+| --- | --- |
+| `selectTranslation` | Uses the built-in language of that name for this session, if there is one for the game being started (game: --game, empty for Alone 1); false if not |
+| `selectRussianCd` | Alone 3 from the Russian CD of Old-Games.ru (its ENGLISH.PAK has the Russian texts, Shared/knownEditions.h): its texts are read in Russian; false if the language PAK is another |
+| `isRussianTranslation` | True while Russian texts are in use (a built-in translation or the Russian CD of Alone 3; texts in DOS code page 866) |
+| `translatedPakEntry` | An entry the translation gives instead of the player's file (the texts, the font or a picture with its changes); null to read the file as it is |
+| `translatedPakCount` | The entries of a PAK the translation gives whole (its texts); -1 if none |
+| `translateSequenceFrame` | A frame of a sequence as the translation shows it (320x200, unpacked): a copy of frame with its changes into out; false if it does not change it |
+| `isTranslatedPicture` | True if the translation changes that picture (a PAK entry) or that frame of a sequence: a remade picture of the player would hide its texts |
+
 ### `core/vars.h`
 
 | Función | Para qué sirve |
@@ -813,6 +833,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `GiveZVObjet` | Collision box of a body as stored in its data |
 | `getZvMax` | Collision box of a body big enough for any turn |
 | `getZvRot` | Collision box of a body turned by its angles |
+| `getZvRealPoints` | Collision box of the points of a body turned by its angles (DO_REAL_ZV for a body without animation) |
 | `makeDefaultZV` | The collision box of an object without a body: 200 x 2000 x 200 around the origin, empty in AITD3 |
 
 ## scripts: La lógica del juego

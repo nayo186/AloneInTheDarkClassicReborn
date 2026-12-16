@@ -17,6 +17,9 @@ void GiveZVObjet(sBody* bodyPtr, ZVStruct* zvPtr);
 void getZvMax(sBody* bodyPtr, ZVStruct* zvPtr);
 // Collision box of a body turned by its angles
 void getZvRot(sBody* bodyPtr, ZVStruct* zvPtr, int alpha, int beta, int gamma);
+// Collision box of the points of a body turned by its angles (DO_REAL_ZV
+// for a body without animation)
+void getZvRealPoints(sBody* bodyPtr, ZVStruct* zvPtr, int alpha, int beta, int gamma);
 // The collision box of an object without a body: 200 x 2000 x 200 around
 // the origin, empty in AITD3
 void makeDefaultZV(ZVStruct* zvPtr);

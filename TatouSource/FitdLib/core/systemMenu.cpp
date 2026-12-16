@@ -141,30 +141,6 @@ static int entryText(int entry)
     }
 }
 
-// AITD2: the preview goes in the top left corner, in a frame that ends
-// before the widest entry (its font is bigger than AITD1's) and keeps the
-// screen's shape; the picture fills only the inside of the frame (BUGS.md A22)
-static void affPreviewAITD2()
-{
-    int textLeft = 160;
-    for (int row = 0; row < menuEntryCount(); row++)
-    {
-        textEntryStruct* entry = getTextFromIdx(entryText(menuEntryAt(row)));
-        if (entry && 160 - entry->width / 2 < textLeft)
-            textLeft = 160 - entry->width / 2;
-    }
-
-    const int left = WindowX1 + 2;
-    const int top = WindowY1 + 2;
-    const int width = textLeft - 6 - left;
-    if (width < 40)
-        return;
-    const int height = width * 10 / 16;
-
-    AffBigCadre(left + width / 2, top + height / 2, width, height);
-    scaleDownImage(WindowX1, WindowY1, WindowX2, WindowY2, aux2);
-}
-
 // AITD3's option screen (ITD_RESS 17, with the menu's own colours) while
 // the pause menu is open (BUGS.md T1)
 static char* s_optionScreenAITD3 = nullptr;
@@ -231,11 +207,8 @@ void AffOptionList(int selectedStringNumber)
     int backupLeft = WindowX1;
     int backupRight = WindowX2;
 
-    if (g_gameId == AITD2)
-    {
-        affPreviewAITD2();
-    }
-    else
+    // AITD2: no preview; its frame left no room for the picture (BUGS.md A64)
+    if (g_gameId != AITD2)
     {
         // Draw preview box: center (80,55), size 120x70; the picture starts
         // 3 pixels inside its top-left corner (20, 20)

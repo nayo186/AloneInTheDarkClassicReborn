@@ -764,13 +764,22 @@ void setupRealZv(ZVStruct* zvPtr)
 
 void doRealZv(tObject* actorPtr)
 {
-    ZVStruct* zvPtr;
+    ZVStruct* zvPtr = &actorPtr->zv;
+    sBody* bodyPtr = HQR_Get(HQ_Bodys, actorPtr->bodyNum);
 
-    computeScreenBox(0, 0, 0, actorPtr->alpha, actorPtr->beta, actorPtr->gamma, HQR_Get(HQ_Bodys, actorPtr->bodyNum));
-
-    zvPtr = &actorPtr->zv;
-
-    setupRealZv(zvPtr);
+    // A body without animation: its own points turned; computeScreenBox
+    // only fills the point buffer for animated bodies, and the box came from
+    // the points of the last model computed (a door left a wall in its
+    // doorway, BUGS.md A65, issue #24)
+    if (!(bodyPtr->m_flags & INFO_ANIM))
+    {
+        getZvRealPoints(bodyPtr, zvPtr, actorPtr->alpha, actorPtr->beta, actorPtr->gamma);
+    }
+    else
+    {
+        computeScreenBox(0, 0, 0, actorPtr->alpha, actorPtr->beta, actorPtr->gamma, bodyPtr);
+        setupRealZv(zvPtr);
+    }
 
     zvPtr->ZVX1 += actorPtr->roomX;
     zvPtr->ZVX2 += actorPtr->roomX;
@@ -821,6 +830,62 @@ static bool aitd3WinchesterAlreadyLoaded(int index, int value)
     return false;
 }
 
+// AITD2: the teddy-bear trap. Script 665 of the kitchen guard ends at 0x4E
+// (RETURN) while the trap is set and Grace is not in zones 14 or 15, before
+// its check "near the teddy bear (object 36): the bed falls" (0x730, script
+// 670): he walked on the bear for ever, also in AITD2.EXE. At that RETURN,
+// near the bear, the script goes on with that check's block (0x73C-0x756:
+// MOVE(2, 36), DO_MOVE, ANIM_REPEAT(180), LIFE(670)) and ends where it ends
+// (BUGS.md A63, issue #25)
+int calcDist(int X1, int Y1, int Z1, int X2, int Y2, int Z2);   // scripts/evalVar.cpp
+
+static const int kTeddyTrapScript = 665;
+static const int kTeddyTrapReturn = 0x4E;
+static const int kTeddyTrapBlock = 0x73C;
+static const int kTeddyTrapBlockEnd = 0x758;
+static const int kTeddyBear = 36;
+static const int kTeddyTrapDistance = 800;
+
+// Whether the script is the guard's of the trap, as this fix knows it
+static bool isTeddyTrapScript(int lifeNum, const u8* script)
+{
+    if (g_gameId != AITD2 || lifeNum != kTeddyTrapScript)
+        return false;
+    const s16* words = (const s16*)script;
+    return words[kTeddyTrapReturn / 2] == 0x0B
+        && words[kTeddyTrapBlock / 2] == 0x0F && words[kTeddyTrapBlock / 2 + 1] == 2
+        && words[kTeddyTrapBlock / 2 + 2] == kTeddyBear
+        && words[kTeddyTrapBlockEnd / 2] == 0x0A;
+}
+
+// Whether the guard, at the RETURN of the trap, is near the bear with the
+// trap set (vars[134]), as the script's own check asks
+static bool teddyTrapSprung()
+{
+    if (vars[134] != 1 || kTeddyBear >= (int)ListWorldObjets.size())
+        return false;
+    const tWorldObject& bear = ListWorldObjets[kTeddyBear];
+    int x, y, z;
+    if (bear.objIndex != -1)
+    {
+        x = ListObjets[bear.objIndex].worldX;
+        y = ListObjets[bear.objIndex].worldY;
+        z = ListObjets[bear.objIndex].worldZ;
+    }
+    else if (bear.room == currentRoom)
+    {
+        x = bear.x;
+        y = bear.y;
+        z = bear.z;
+    }
+    else
+    {
+        return false;
+    }
+    const tObject* guard = currentProcessedActorPtr;
+    return calcDist(guard->worldX, guard->worldY, guard->worldZ, x, y, z) <= kTeddyTrapDistance;
+}
+
 void processLife(int lifeNum, bool callFoundLife)
 {
     int exitLife = 0;
@@ -835,6 +900,9 @@ void processLife(int lifeNum, bool callFoundLife)
 
     currentLifePtr = HQR_Get(listLife, lifeNum);
     assert(currentLifePtr);
+    u8* const scriptStart = (u8*)currentLifePtr;
+    const bool teddyTrapScript = isTeddyTrapScript(lifeNum, scriptStart);
+    u8* teddyTrapEnd = nullptr;   // where the trap's block ends (A63)
 
 
     // Run native C replacement if one is registered (safe-filter mode).
@@ -853,6 +921,9 @@ void processLife(int lifeNum, bool callFoundLife)
 
     while (!exitLife)
     {
+        if (teddyTrapEnd && (u8*)currentLifePtr == teddyTrapEnd)
+            break;
+
         int lifeTempVar1;
         int lifeTempVar2;
         int lifeTempVar3;
@@ -3026,6 +3097,14 @@ void processLife(int lifeNum, bool callFoundLife)
             case LM_RETURN:
             {
                 appendFormated("LM_RETURN ");
+                if (teddyTrapScript && !teddyTrapEnd
+                    && (u8*)currentLifePtr == scriptStart + kTeddyTrapReturn + 2 && teddyTrapSprung())
+                {
+                    printf(LIFE_TAG "AITD2 teddy-bear trap: the guard reached the bear, the bed falls (A63)\n");
+                    currentLifePtr = (char*)(scriptStart + kTeddyTrapBlock);
+                    teddyTrapEnd = scriptStart + kTeddyTrapBlockEnd;
+                    break;
+                }
                 exitLife = 1;
                 break;
             }

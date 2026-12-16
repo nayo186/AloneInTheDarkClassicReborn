@@ -192,3 +192,21 @@ void getZvRot(sBody* bodyPtr, ZVStruct* zvPtr, int alpha, int beta, int gamma)
     zvPtr->ZVZ1 = Z1;
     zvPtr->ZVZ2 = Z2;
 }
+
+void getZvRealPoints(sBody* bodyPtr, ZVStruct* zvPtr, int alpha, int beta, int gamma)
+{
+    zvPtr->ZVX1 = zvPtr->ZVY1 = zvPtr->ZVZ1 = 32000;
+    zvPtr->ZVX2 = zvPtr->ZVY2 = zvPtr->ZVZ2 = -32000;
+    for (const point3dStruct& point : bodyPtr->m_vertices)
+    {
+        rotatePointToAnimMove(point.x, point.y, point.z, alpha, beta, gamma);
+        zvPtr->ZVX1 = (animMoveX < zvPtr->ZVX1) ? animMoveX : zvPtr->ZVX1;
+        zvPtr->ZVX2 = (animMoveX > zvPtr->ZVX2) ? animMoveX : zvPtr->ZVX2;
+        zvPtr->ZVY1 = (animMoveY < zvPtr->ZVY1) ? animMoveY : zvPtr->ZVY1;
+        zvPtr->ZVY2 = (animMoveY > zvPtr->ZVY2) ? animMoveY : zvPtr->ZVY2;
+        zvPtr->ZVZ1 = (animMoveZ < zvPtr->ZVZ1) ? animMoveZ : zvPtr->ZVZ1;
+        zvPtr->ZVZ2 = (animMoveZ > zvPtr->ZVZ2) ? animMoveZ : zvPtr->ZVZ2;
+    }
+    if (bodyPtr->m_vertices.empty())
+        GiveZVObjet(bodyPtr, zvPtr);
+}
