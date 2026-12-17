@@ -48,7 +48,6 @@ extern "C" {
 
 SDL_Window* gWindowBGFX = nullptr;
 
-static int s_windowedRect[4] = { 0, 0, 1410, 890 };
 
 bool gCloseApp = false;
 
@@ -82,45 +81,17 @@ void toggleFullscreen()
         saveSettings();
     }
 
-#if BX_PLATFORM_LINUX
-    // On Linux (X11/Wayland) exclusive fullscreen via SDL_SetWindowFullscreen
-    // does not trigger bgfx::reset() reliably. Use a borderless window
-    // positioned at (0,0) at the display's native resolution instead, which
-    // goes through the same resize path as a normal window resize (known working).
-    if (gIsFullscreen)
-    {
-        SDL_GetWindowPosition(gWindowBGFX, &s_windowedRect[0], &s_windowedRect[1]);
-        SDL_GetWindowSize(gWindowBGFX, &s_windowedRect[2], &s_windowedRect[3]);
+    // The system's own fullscreen (desktop size) on every system. Linux used
+    // a borderless window moved to the display's corner at its size in
+    // pixels: with display scaling it grew past the monitor, and Wayland
+    // does not let a program move its window, so it stayed where it was
+    // with the taskbar over it (BUGS.md L11, issue #26)
+    SDL_SetWindowFullscreen(gWindowBGFX, gIsFullscreen);
+    SDL_SyncWindow(gWindowBGFX);
 
-        SDL_SetWindowBordered(gWindowBGFX, false);
-        SDL_SetWindowAlwaysOnTop(gWindowBGFX, true);
-
-        SDL_DisplayID display = SDL_GetDisplayForWindow(gWindowBGFX);
-        const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display);
-        if (mode)
-        {
-            SDL_Rect bounds;
-            SDL_GetDisplayBounds(display, &bounds);
-            SDL_SetWindowPosition(gWindowBGFX, bounds.x, bounds.y);
-            SDL_SetWindowSize(gWindowBGFX, mode->w, mode->h);
-        }
-    }
-    else
-    {
-        SDL_SetWindowBordered(gWindowBGFX, true);
-        SDL_SetWindowAlwaysOnTop(gWindowBGFX, false);
-        SDL_SetWindowSize(gWindowBGFX, s_windowedRect[2], s_windowedRect[3]);
-        SDL_SetWindowPosition(gWindowBGFX, s_windowedRect[0], s_windowedRect[1]);
-    }
-
-    SDL_PumpEvents();
-
-    // Force StartFrame() to detect a resolution change and call bgfx::reset()
+    // StartFrame() sees the new size and calls bgfx::reset()
     windowResolution[0] = -1;
     windowResolution[1] = -1;
-#else
-    SDL_SetWindowFullscreen(gWindowBGFX, gIsFullscreen);
-#endif
 }
 
 // Because SDL is not well defined when using cmake (it's using the old style config.h and is somewhat broken)
