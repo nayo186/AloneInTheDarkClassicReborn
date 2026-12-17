@@ -4,6 +4,12 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.13 (2026-12-16)
+
+Fullscreen on Linux (issue #26).
+
+- Linux: fullscreen is now the system's own, as on Windows and macOS. With display scaling or several monitors (for example KDE Plasma on Wayland), the picture was out of place and smaller, and the taskbar stayed over it (BUGS.md L11)
+
 ## v1.8.12 (2026-12-16)
 
 Three fixes for *Alone in the Dark 2* (issues #24 and #25).
