@@ -304,6 +304,46 @@ static void stopJumpOverObjects(ZVStruct* zvPtr, int& stepX, int& stepZ)
 	}
 }
 
+// A pickable object behind a fixed one: the step tried against an object is
+// not lost and grows while the actor is stopped (BUGS.md A31), so pushing
+// against the bars of the AITD3 cell the tried box went through them and
+// reached the key behind, offered without the cane (BUGS.md T55, issue #27).
+// It is not offered when an object of the room, neither pickable nor
+// pushable, lies wholly between the two; one on a table is inside the
+// table's box, not behind it, and is still offered
+static bool foundableBehindFixedObject(const ZVStruct& actorZv, const tObject& found)
+{
+	ZVStruct foundZv = found.zv;
+	if(found.room != currentProcessedActorPtr->room)
+		AdjustZV(&foundZv, found.room, currentProcessedActorPtr->room);
+
+	// Every fixed object, not only those touched: running into a door the
+	// tried step can grow past it, and the tried box lands on the key alone
+	for(int i = 0; i < NUM_MAX_OBJECT; i++)
+	{
+		const tObject& other = ListObjets[i];
+		if(other.indexInWorld == -1 || i == currentProcessedActorIdx || (other.objectType & (AF_FOUNDABLE | AF_MOVABLE)))
+			continue;
+		ZVStruct o = other.zv;
+		if(other.room != currentProcessedActorPtr->room)
+			AdjustZV(&o, other.room, currentProcessedActorPtr->room);
+		if(o.ZVX1 == o.ZVX2 || o.ZVZ1 == o.ZVZ2)
+			continue;   // a point (an invisible marker) stops nothing
+
+		const bool acrossX = o.ZVX1 < foundZv.ZVX2 && foundZv.ZVX1 < o.ZVX2;
+		const bool acrossZ = o.ZVZ1 < foundZv.ZVZ2 && foundZv.ZVZ1 < o.ZVZ2;
+		// The found object wholly past the far side of the other, the actor's
+		// centre on its near side (the actor may already be a little inside it)
+		const int actorX = (actorZv.ZVX1 + actorZv.ZVX2) / 2, actorZ = (actorZv.ZVZ1 + actorZv.ZVZ2) / 2;
+		const int otherX = (o.ZVX1 + o.ZVX2) / 2, otherZ = (o.ZVZ1 + o.ZVZ2) / 2;
+		const bool betweenZ = (foundZv.ZVZ2 <= o.ZVZ1 && actorZ > otherZ) || (foundZv.ZVZ1 >= o.ZVZ2 && actorZ < otherZ);
+		const bool betweenX = (foundZv.ZVX2 <= o.ZVX1 && actorX > otherX) || (foundZv.ZVX1 >= o.ZVX2 && actorX < otherX);
+		if((acrossX && betweenZ) || (acrossZ && betweenX))
+			return true;
+	}
+	return false;
+}
+
 void GereAnim(void)
 {
 	int oldStepZ=0;
@@ -579,7 +619,8 @@ void GereAnim(void)
 
 			if(actorTouchedPtr->objectType & AF_FOUNDABLE) // takable
 			{
-				if(currentProcessedActorPtr->trackMode == 1 /*&& ((gameId == AITD1 && defines.field_1E == 0) || (gameId >= JACK && defines.field_6 == 0))*/) // TODO: check if character isn't dead...
+				if(currentProcessedActorPtr->trackMode == 1 /*&& ((gameId == AITD1 && defines.field_1E == 0) || (gameId >= JACK && defines.field_6 == 0))*/ // TODO: check if character isn't dead...
+					&& !foundableBehindFixedObject(*zvPtr, *actorTouchedPtr))   // not through a door (BUGS.md T55)
 				{
 					FoundObjet(actorTouchedPtr->indexInWorld, 0);
 				}

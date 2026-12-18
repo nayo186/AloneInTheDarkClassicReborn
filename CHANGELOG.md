@@ -4,6 +4,12 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.15 (2026-12-18)
+
+A puzzle of Alone in the Dark 3 as intended (issue #27).
+
+- Alone in the Dark 3: in the cell at the start of the adventure, pushing against the door offered the key behind the bars, skipping the puzzle. An object wholly behind a closed door or bars is no longer offered through them, in all the games (BUGS.md T55)
+
 ## v1.8.14 (2026-12-18)
 
 The game opens on the right monitor on Linux (issue #26).
