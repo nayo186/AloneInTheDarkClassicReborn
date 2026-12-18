@@ -84,6 +84,7 @@ Cada función pública del proyecto con para qué sirve, por capa y archivo. Las
 | `EndFrame` | End of a frame: draws the menus and the effects and shows the frame |
 | `applyWindowAspectRatio` | Window mode: keeps the window in the shape of the aspect ratio (window thread) |
 | `toggleFullscreen` | Switches between window and fullscreen |
+| `chooseStartDisplay` | Linux: writes the monitors to tatou.log and takes the launcher's one (--display-at x,y) for the window and the first fullscreen (BUGS.md L12) |
 | `osystem_androidHoldInBackground` | Android: while the app is in the background (a call, another app) nothing is drawn; back, bgfx gets the new surface (BUGS.md C87). Window thread, before each frame |
 
 ### `platform/controls.h`

@@ -4,6 +4,12 @@ Alone in the Dark: Classic Reborn started on 2026-10-23 from [Alone in the Dark:
 
 This repository was published with a single starting commit, to keep it light: the early history carried large files that are no longer part of the project. Below are the changes of each release and, after them, the changes made in this fork before it was published, newest first, one line per change. The reasons behind larger removals are explained in `docs/DESCARTADO.md` and the fixes in `docs/baseline/BUGS.md`.
 
+## v1.8.14 (2026-12-18)
+
+The game opens on the right monitor on Linux (issue #26).
+
+- Linux: the game opens on the same monitor as the launcher. On Wayland (for example KDE Plasma), fullscreen could open on another monitor than the main one. `tatou.log` now lists the monitors, to help if it still happens (BUGS.md L12)
+
 ## v1.8.13 (2026-12-16)
 
 Fullscreen on Linux (issue #26).

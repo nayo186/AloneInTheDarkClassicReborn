@@ -217,6 +217,11 @@ int FitdInit(int argc, char* argv[])
     int resolution[2] = { 1410, 890 };
 
     gWindowBGFX = SDL_CreateWindow("FITD", resolution[0], resolution[1], flags);
+#if defined(__linux__) && !defined(__ANDROID__)
+    // The monitors in tatou.log; the game opens on the launcher's (BUGS.md L12)
+    if (gWindowBGFX)
+        chooseStartDisplay(argc, argv);
+#endif
 
     // Fullscreen saved in the options (F1 or the launcher): switched by the
     // window thread on its first frame, for every game (it used to be done

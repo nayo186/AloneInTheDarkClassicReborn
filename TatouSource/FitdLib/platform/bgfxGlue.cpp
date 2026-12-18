@@ -63,6 +63,60 @@ extern s16 g_currentFloor;
 extern int outputResolution[2];
 extern int windowResolution[2];
 
+#if defined(__linux__) && !defined(__ANDROID__)
+// Linux: the monitor fullscreen starts on, the launcher's (BUGS.md L12)
+static SDL_DisplayID s_startDisplay = 0;
+
+static const char* displayName(SDL_DisplayID display)
+{
+    const char* name = display ? SDL_GetDisplayName(display) : nullptr;
+    return name ? name : "?";
+}
+
+void chooseStartDisplay(int argc, char* argv[])
+{
+    // Every monitor in tatou.log: if the game still opens on the wrong one,
+    // the player's log tells which ones SDL sees and which is its main one
+    printf(BGFX_TAG "Video driver: %s\n", SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "?");
+    const SDL_DisplayID primary = SDL_GetPrimaryDisplay();
+    int count = 0;
+    SDL_DisplayID* displays = SDL_GetDisplays(&count);
+    for (int i = 0; i < count; i++)
+    {
+        SDL_Rect bounds = {};
+        SDL_GetDisplayBounds(displays[i], &bounds);
+        const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(displays[i]);
+        printf(BGFX_TAG "Monitor %d: \"%s\" at %d,%d, %dx%d, %dx%d pixels at %.0f Hz, scale %.2f%s\n",
+            i + 1, displayName(displays[i]), bounds.x, bounds.y, bounds.w, bounds.h,
+            mode ? mode->w : 0, mode ? mode->h : 0, mode ? mode->refresh_rate : 0.0f,
+            SDL_GetDisplayContentScale(displays[i]), displays[i] == primary ? " (SDL's main monitor)" : "");
+    }
+    SDL_free(displays);
+
+    // --display-at x,y: the corner of the launcher's monitor (Launcher/launcherSettings.cpp)
+    for (int i = 1; i + 1 < argc; i++)
+    {
+        if (strcmp(argv[i], "--display-at") != 0)
+            continue;
+        SDL_Point corner = {};
+        if (sscanf(argv[i + 1], "%d,%d", &corner.x, &corner.y) == 2)
+            s_startDisplay = SDL_GetDisplayForPoint(&corner);
+        printf(BGFX_TAG "Launcher's monitor (%s): %s\n", argv[i + 1],
+            s_startDisplay ? displayName(s_startDisplay) : "not found, the desktop chooses");
+        break;
+    }
+
+    // In a window: X11 puts it there, Wayland lets the desktop choose
+    if (s_startDisplay)
+        SDL_SetWindowPosition(gWindowBGFX, SDL_WINDOWPOS_CENTERED_DISPLAY(s_startDisplay),
+            SDL_WINDOWPOS_CENTERED_DISPLAY(s_startDisplay));
+    // Kept only for the fullscreen of the start: a later F11 stays on the
+    // monitor where the player left the window
+    if (!g_settings.graphics.fullscreen)
+        s_startDisplay = 0;
+}
+#endif
+
 void toggleFullscreen()
 {
     if (gWindowBGFX == nullptr)
@@ -86,8 +140,21 @@ void toggleFullscreen()
     // pixels: with display scaling it grew past the monitor, and Wayland
     // does not let a program move its window, so it stayed where it was
     // with the taskbar over it (BUGS.md L11, issue #26)
+#if defined(__linux__) && !defined(__ANDROID__)
+    // The first fullscreen, on opening the game, goes to the launcher's
+    // monitor: SDL makes a window fullscreen on the monitor of the position
+    // asked last, even when Wayland does not move the window (BUGS.md L12)
+    if (gIsFullscreen && s_startDisplay)
+        SDL_SetWindowPosition(gWindowBGFX, SDL_WINDOWPOS_CENTERED_DISPLAY(s_startDisplay),
+            SDL_WINDOWPOS_CENTERED_DISPLAY(s_startDisplay));
+    s_startDisplay = 0;
+#endif
     SDL_SetWindowFullscreen(gWindowBGFX, gIsFullscreen);
     SDL_SyncWindow(gWindowBGFX);
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (gIsFullscreen)
+        printf(BGFX_TAG "Fullscreen on the monitor \"%s\"\n", displayName(SDL_GetDisplayForWindow(gWindowBGFX)));
+#endif
 
     // StartFrame() sees the new size and calls bgfx::reset()
     windowResolution[0] = -1;

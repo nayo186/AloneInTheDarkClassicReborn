@@ -29,6 +29,11 @@ extern bool g_pendingFullscreenToggle;
 void applyWindowAspectRatio();
 // Switches between window and fullscreen
 void toggleFullscreen();
+#if defined(__linux__) && !defined(__ANDROID__)
+// Linux: writes the monitors to tatou.log and takes the launcher's one
+// (--display-at x,y) for the window and the first fullscreen (BUGS.md L12)
+void chooseStartDisplay(int argc, char* argv[]);
+#endif
 
 #ifdef __ANDROID__
 // Android: while the app is in the background (a call, another app) nothing

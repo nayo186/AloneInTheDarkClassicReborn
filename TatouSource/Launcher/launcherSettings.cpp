@@ -713,6 +713,37 @@ const std::vector<std::string>& launchedGameArguments()
 }
 #endif
 
+#if defined(__linux__) && !defined(__ANDROID__)
+// Linux: the monitor the launcher is on, as the corner of its desktop area
+// ("x,y"), for the game's --display-at. On Wayland a program cannot choose
+// where its window opens and SDL cannot tell which monitor is KDE's main one,
+// so the game went fullscreen wherever the desktop put its window (BUGS.md
+// L12, issue #26); the launcher is on the monitor the player is looking at
+static std::string launcherDisplay()
+{
+    SDL_Window* window = SDL_GetKeyboardFocus();
+    if (!window)
+    {
+        int count = 0;
+        SDL_Window** windows = SDL_GetWindows(&count);
+        if (windows && count > 0)
+            window = windows[0];
+        SDL_free(windows);
+    }
+    const SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : 0;
+    SDL_Rect bounds;
+    if (!display || !SDL_GetDisplayBounds(display, &bounds))
+    {
+        logLine("Monitor of the launcher unknown: %s", SDL_GetError());
+        return std::string();
+    }
+    const char* name = SDL_GetDisplayName(display);
+    logLine("Launcher on the monitor \"%s\" at %d,%d (%dx%d)", name ? name : "?",
+        bounds.x, bounds.y, bounds.w, bounds.h);
+    return std::to_string(bounds.x) + "," + std::to_string(bounds.y);
+}
+#endif
+
 LaunchResult launchGame(const LauncherSettings& settings, const char* game)
 {
     std::error_code ec;
@@ -771,6 +802,15 @@ LaunchResult launchGame(const LauncherSettings& settings, const char* game)
         parts.push_back("--lang");
         parts.push_back(settings.gameLanguage);
     }
+#if defined(__linux__)
+    // The game opens on the launcher's monitor (BUGS.md L12)
+    const std::string display = launcherDisplay();
+    if (!display.empty())
+    {
+        parts.push_back("--display-at");
+        parts.push_back(display);
+    }
+#endif
     std::vector<const char*> argv;
     for (const std::string& part : parts)
         argv.push_back(part.c_str());
